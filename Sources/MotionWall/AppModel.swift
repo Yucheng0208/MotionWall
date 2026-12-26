@@ -1,0 +1,265 @@
+import AppKit
+import MotionWallCore
+import ServiceManagement
+import SwiftUI
+
+enum Pane: CaseIterable, Identifiable {
+    case library, collage, displays, lockScreen, settings
+    var id: Pane { self }
+    var title: L10n {
+        switch self {
+        case .library: return .library
+        case .collage: return .collage
+        case .displays: return .displays
+        case .lockScreen: return .lockScreen
+        case .settings: return .settings
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .library: return "photo.on.rectangle.angled"
+        case .collage: return "rectangle.3.group"
+        case .displays: return "display.2"
+        case .lockScreen: return "lock"
+        case .settings: return "gearshape"
+        }
+    }
+}
+
+@MainActor
+final class AppModel: ObservableObject {
+    static let shared = AppModel()
+
+    @Published var state: AppState {
+        didSet {
+            guard state != oldValue else { return }
+            scheduleSave()
+            if state.appearance != oldValue.appearance { applyAppearance() }
+            refreshDesktop()
+        }
+    }
+    @Published var section: Pane = .library
+    @Published var draft = Wallpaper(name: "", source: .collage(Collage()))
+    @Published var paused = false { didSet { refreshDesktop() } }
+    @Published var errorMessage: String?
+    @Published private(set) var lockProgress: Double?
+    @Published private(set) var lockApplied = false
+    @Published private(set) var screens = NSScreen.screens
+
+    private let desktop = DesktopController()
+    private let monitor = ConditionMonitor()
+    private let lock = LockScreenController()
+    private var saveTask: Task<Void, Never>?
+    private static let stateURL = AppFolders.support.appendingPathComponent("state.json")
+
+    private init() {
+        var loaded = AppState()
+        var problem: String?
+        if let data = try? Data(contentsOf: Self.stateURL) {
+            do {
+                loaded = try JSONDecoder().decode(AppState.self, from: data)
+                Self.trashUnusedMedia(keeping: loaded.referencedFiles)
+            } catch {
+                let backup = AppFolders.support.appendingPathComponent("state-unreadable-\(Int(Date().timeIntervalSince1970)).json")
+                try? FileManager.default.moveItem(at: Self.stateURL, to: backup)
+                problem = L10n.resetInvalidState.text(loaded.language)
+            }
+        }
+        state = loaded
+        errorMessage = problem
+
+        desktop.onOcclusionChange = { [weak self] in self?.refreshDesktop() }
+        monitor.onChange = { [weak self] in self?.refreshDesktop() }
+        observe(NotificationCenter.default, NSApplication.didChangeScreenParametersNotification) { model in
+            model.screens = NSScreen.screens
+            model.refreshDesktop()
+            model.lock.reapplyStill()
+        }
+        observe(NSWorkspace.shared.notificationCenter, NSWorkspace.activeSpaceDidChangeNotification) { model in
+            if model.state.lockMode == .still { model.lock.reapplyStill() }
+        }
+    }
+
+    private func observe(_ center: NotificationCenter, _ name: Notification.Name, _ action: @escaping @MainActor (AppModel) -> Void) {
+        _ = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { if let self { action(self) } }
+        }
+    }
+
+    func start() {
+        applyAppearance()
+        refreshDesktop()
+    }
+
+    // MARK: Helpers for views
+
+    func t(_ key: L10n) -> String { key.text(state.language) }
+
+    var coordinate: Coordinate {
+        let hours = Double(TimeZone.current.secondsFromGMT()) / 3600
+        return Coordinate(latitude: state.latitude ?? 25, longitude: state.longitude ?? min(max(hours * 15, -180), 180))
+    }
+
+    func binding(for id: UUID) -> Binding<Wallpaper>? {
+        guard let current = state.wallpaper(id) else { return nil }
+        return Binding(
+            get: { self.state.wallpaper(id) ?? current },
+            set: { new in
+                if let index = self.state.wallpapers.firstIndex(where: { $0.id == id }) { self.state.wallpapers[index] = new }
+            })
+    }
+
+    // MARK: Library
+
+    func add(_ urls: [URL]) async {
+        for url in urls {
+            guard let file = await importFile(url) else { continue }
+            let wallpaper = Wallpaper(name: url.deletingPathExtension().lastPathComponent, source: .media(file))
+            state.wallpapers.append(wallpaper)
+            if state.defaultWallpaper == nil { state.defaultWallpaper = wallpaper.id }
+        }
+    }
+
+    func importFile(_ url: URL) async -> MediaFile? {
+        do {
+            return try await Media.importFile(url)
+        } catch let error as UnsupportedFile {
+            errorMessage = t(.unsupportedFile) + error.name
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        return nil
+    }
+
+    func chooseFiles(photosOnly: Bool = false, multiple: Bool = true) -> [URL] {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = photosOnly ? [.image] : Media.openTypes
+        panel.allowsMultipleSelection = multiple
+        panel.canChooseDirectories = false
+        return panel.runModal() == .OK ? panel.urls : []
+    }
+
+    func setEverywhere(_ id: UUID) {
+        var next = state
+        next.defaultWallpaper = id
+        next.perDisplay = [:]
+        state = next
+    }
+
+    func isActive(_ id: UUID) -> Bool {
+        screens.contains { state.wallpaper(forDisplay: $0.stableID)?.id == id }
+    }
+
+    // MARK: Collage
+
+    func newCollage() {
+        draft = Wallpaper(name: "\(t(.collagePrefix)) \(state.wallpapers.count + 1)", source: .collage(Collage()))
+        section = .collage
+    }
+
+    func edit(_ wallpaper: Wallpaper) {
+        draft = wallpaper
+        section = .collage
+    }
+
+    func saveDraft(apply: Bool) {
+        if draft.name.trimmingCharacters(in: .whitespaces).isEmpty { draft.name = t(.collagePrefix) }
+        if let index = state.wallpapers.firstIndex(where: { $0.id == draft.id }) {
+            state.wallpapers[index] = draft
+        } else {
+            state.wallpapers.append(draft)
+        }
+        if apply { setEverywhere(draft.id) }
+    }
+
+    // MARK: Lock Screen
+
+    func applyLockScreen() async {
+        guard lockProgress == nil, let wallpaper = state.wallpaper(state.lockWallpaper ?? state.defaultWallpaper) else { return }
+        await runLockTask {
+            switch self.state.lockMode {
+            case .off: break
+            case .still: try await self.lock.applyStill(wallpaper, at: self.state.lockFrame, coordinate: self.coordinate)
+            case .video: try await self.lock.applyVideo(wallpaper, coordinate: self.coordinate) { self.lockProgress = $0 }
+            }
+        }
+    }
+
+    func restoreSystemWallpaper() async {
+        guard lockProgress == nil else { return }
+        await runLockTask { try await self.lock.restore() }
+        if errorMessage == nil { state.lockMode = .off }
+        lockApplied = false
+    }
+
+    private func runLockTask(_ work: @MainActor () async throws -> Void) async {
+        lockProgress = 0
+        lockApplied = false
+        defer { lockProgress = nil }
+        do {
+            try await work()
+            lockApplied = true
+        } catch let error as SystemWallpaperError {
+            switch error {
+            case .notPrepared: errorMessage = t(.lockNotPrepared)
+            case .malformed: errorMessage = t(.lockMalformed)
+            case .changedDuringEdit: errorMessage = t(.lockChanged)
+            }
+        } catch LockScreenError.needsNewerMacOS {
+            errorMessage = t(.lockNeeds26)
+        } catch {
+            errorMessage = t(.exportFailed) + "\n" + error.localizedDescription
+        }
+    }
+
+    // MARK: Settings
+
+    var launchAtLogin: Bool {
+        get { SMAppService.mainApp.status == .enabled }
+        set {
+            objectWillChange.send()
+            do {
+                if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func applyAppearance() {
+        switch state.appearance {
+        case .system: NSApplication.shared.appearance = nil
+        case .light: NSApplication.shared.appearance = NSAppearance(named: .aqua)
+        case .dark: NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
+        }
+    }
+
+    private func refreshDesktop() {
+        desktop.update(state: state, conditions: monitor.conditions, paused: paused, coordinate: coordinate)
+    }
+
+    private func scheduleSave() {
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(400))
+            if !Task.isCancelled { self?.saveNow() }
+        }
+    }
+
+    func saveNow() {
+        do {
+            try AppFolders.create()
+            try JSONEncoder().encode(state).write(to: Self.stateURL, options: .atomic)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Runs only at launch, when no unsaved collage can still be using a file.
+    private static func trashUnusedMedia(keeping used: Set<String>) {
+        let files = (try? FileManager.default.contentsOfDirectory(at: AppFolders.media, includingPropertiesForKeys: nil)) ?? []
+        for file in files where !used.contains(file.lastPathComponent) {
+            try? FileManager.default.trashItem(at: file, resultingItemURL: nil)
+        }
+    }
+}

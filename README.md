@@ -1,0 +1,48 @@
+# MotionWall
+
+macOS 動態桌布 App：影片、GIF / APNG、動態 HEIC、圖片與自由拼貼，並可更換鎖定畫面。
+
+> **狀態**：核心邏輯已在 Linux 編譯並通過測試。App 本體（AppKit / SwiftUI）只做過語法檢查，尚未在 macOS 上編譯或執行。
+
+## 建置
+
+需要 macOS 14 以上，以及 Xcode 或 Command Line Tools（Swift 5.9 以上）。
+
+```bash
+Scripts/build-app.sh --install
+```
+
+會產生 `dist/MotionWall.app`，複製到 `/Applications` 並開啟。單元測試用 `swift test`（需要完整的 Xcode）。
+
+## 功能
+
+| 功能 | 說明 |
+| --- | --- |
+| 格式 | macOS 能播放的影片（MP4、MOV…）、GIF、APNG、HEIC、JPEG、PNG。不支援 MKV / WebM 影片 |
+| 動態 HEIC | 依太陽位置、時間或 Light / Dark Mode 換圖 |
+| 拼貼 | 拖曳、縮放、旋轉、圓角、圖層順序、版型、背景色，影片與 GIF 可混用 |
+| 螢幕 | 每個螢幕可各自設定；Fill / Fit / Stretch / Center |
+| 省電 | 低耗電模式、使用電池或低電量時觸發；每張桌布可選目前畫面、指定 frame 或自訂照片 |
+| 介面 | 繁體中文 / English、Light / Dark / 跟隨系統、視窗尺寸自動修正 |
+
+## 鎖定畫面的運作方式
+
+macOS 沒有「鎖定畫面桌布」的公開 API，鎖定畫面會沿用系統桌布。MotionWall 用自己的視窗畫桌面，再更換底下的系統桌布，所以兩者可以不同。
+
+- **靜態畫面**（macOS 14 以上）：使用公開 API `setDesktopImageURL`。
+- **動態影片**（macOS 26 以上，實驗性）：把內容轉成 HEVC，登錄為系統的 Aerial 桌布。會修改 `~/Library/Application Support/com.apple.wallpaper` 內的 `entries.json` 與 `Index.plist`，並重新啟動 `WallpaperAgent`。
+  - 第一次使用前，請到「系統設定 > 桌布」下載並選用任一 Aerial，並開啟「在所有空間顯示」。
+  - 這是未公開的格式，macOS 更新後可能失效。格式與預期不符時，App 會拒絕寫入。
+  - 備份在 `~/Library/Application Support/MotionWall/Backups`。
+
+「還原系統原本的桌布」會移除 Aerial 項目並換回先前的圖片。如果原本用的是 Apple 的動態桌布，靜態模式不一定能完整還原，請到系統設定重新選取。移除 App 前請先按還原。
+
+## 結構
+
+- `Sources/MotionWallCore`：純 Foundation 邏輯（版面、省電規則、HEIC 排程、系統桌布檔案、翻譯）
+- `Sources/MotionWall`：macOS App
+- 新增語言：在 `Localization.swift` 加一個 case 與一欄文字
+
+## 參考
+
+系統桌布的檔案格式參考了 [AerialDrop](https://github.com/YapWH1208/AerialDrop) 與 [Mural](https://github.com/da-the-dev/mural) 的公開研究；程式碼為重新撰寫。

@@ -1,0 +1,16 @@
+name: Build
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+      - run: Scripts/build-app.sh
+      - run: ditto -c -k --keepParent dist/MotionWall.app MotionWall.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MotionWall
+          path: MotionWall.zip

@@ -1,0 +1,40 @@
+#!/bin/bash
+# Builds dist/MotionWall.app. Usage: Scripts/build-app.sh [--install]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+[[ "$(uname)" == Darwin ]] || { echo "This script must run on macOS." >&2; exit 1; }
+
+swift build -c release --product MotionWall
+BIN="$(swift build -c release --show-bin-path)/MotionWall"
+APP="dist/MotionWall.app"
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS"
+cp "$BIN" "$APP/Contents/MacOS/MotionWall"
+cat > "$APP/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>app.motionwall.MotionWall</string>
+    <key>CFBundleName</key><string>MotionWall</string>
+    <key>CFBundleExecutable</key><string>MotionWall</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hant</string></array>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+PLIST
+plutil -lint "$APP/Contents/Info.plist"
+codesign --force --sign - "$APP" # Ad-hoc: enough to run on the Mac that built it.
+echo "Built $APP"
+
+if [[ "${1:-}" == --install ]]; then
+    rm -rf /Applications/MotionWall.app
+    ditto "$APP" /Applications/MotionWall.app
+    open /Applications/MotionWall.app
+fi

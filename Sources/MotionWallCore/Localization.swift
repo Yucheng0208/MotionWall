@@ -1,0 +1,139 @@
+import Foundation
+
+/// To add a language: add a case here and one column in `L10n.table`. A test checks completeness.
+public enum AppLanguage: String, Codable, CaseIterable, Sendable {
+    case system
+    case zhHant = "zh-Hant"
+    case en
+
+    public static let concrete: [AppLanguage] = [.zhHant, .en]
+
+    public var nativeName: String {
+        switch self {
+        case .system: return ""
+        case .zhHant: return "繁體中文"
+        case .en: return "English"
+        }
+    }
+
+    public func resolved(preferred: [String] = Locale.preferredLanguages) -> AppLanguage {
+        guard self == .system else { return self }
+        for code in preferred {
+            if code.hasPrefix("zh") { return .zhHant }
+            if code.hasPrefix("en") { return .en }
+        }
+        return .en
+    }
+}
+
+public enum L10n: String, CaseIterable, Sendable {
+    case library, collage, displays, lockScreen, settings
+    case add, delete, cancel, apply, open, quit, error, done, edit, rename, save
+    case emptyLibrary, emptyLibraryHint, dropHint, collagePrefix
+    case useOnAll, active, scaling, fill, fit, stretch, center
+    case powerSaving, powerStill, currentFrame, chosenFrame, customPhoto, choosePhoto, frame, powerStillHint
+    case saveLowPower, saveOnBattery, saveBelow, pauseCovered
+    case newCollage, addMedia, templates, autoGrid, sideBySide, stacked, onePlusTwo, spaced
+    case previewShape, rotation, corners, background, toFront, toBack, collageHint
+    case display, sameAsDefault, defaultWallpaper, none
+    case lockOff, lockStill, lockVideo, lockExplain, lockVideoExplain, lockNeeds26, lockSource, preparing, lockApplied
+    case restoreSystem, lockNotPrepared, lockMalformed, lockChanged
+    case general, language, followSystem, appearance, light, dark, launchAtLogin
+    case location, latitude, longitude, locationHint
+    case pauseAll, resumeAll, unsupportedFile, exportFailed, resetInvalidState
+
+    public func text(_ language: AppLanguage) -> String {
+        let row = Self.table[self]
+        return (language.resolved() == .zhHant ? row?.zh : row?.en) ?? rawValue
+    }
+
+    static let table: [L10n: (zh: String, en: String)] = [
+        .library: ("桌布庫", "Library"),
+        .collage: ("拼貼", "Collage"),
+        .displays: ("螢幕", "Displays"),
+        .lockScreen: ("鎖定畫面", "Lock Screen"),
+        .settings: ("設定", "Settings"),
+        .add: ("加入", "Add"),
+        .delete: ("刪除", "Delete"),
+        .cancel: ("取消", "Cancel"),
+        .apply: ("套用", "Apply"),
+        .open: ("開啟 MotionWall", "Open MotionWall"),
+        .quit: ("結束", "Quit"),
+        .error: ("發生錯誤", "Something went wrong"),
+        .done: ("完成", "Done"),
+        .edit: ("編輯", "Edit"),
+        .rename: ("名稱", "Name"),
+        .save: ("儲存", "Save"),
+        .emptyLibrary: ("還沒有桌布", "No wallpapers yet"),
+        .emptyLibraryHint: ("加入影片、GIF、HEIC 或圖片，也可以直接拖曳進來。", "Add a video, GIF, HEIC or image, or drop files here."),
+        .dropHint: ("放開以加入", "Drop to add"),
+        .collagePrefix: ("拼貼", "Collage"),
+        .useOnAll: ("設為桌布", "Set as Wallpaper"),
+        .active: ("使用中", "Active"),
+        .scaling: ("縮放方式", "Scaling"),
+        .fill: ("填滿", "Fill"),
+        .fit: ("完整顯示", "Fit"),
+        .stretch: ("延展", "Stretch"),
+        .center: ("置中", "Center"),
+        .powerSaving: ("省電", "Power Saving"),
+        .powerStill: ("省電時顯示", "While saving power, show"),
+        .currentFrame: ("停在目前畫面", "Current frame"),
+        .chosenFrame: ("指定 Frame", "Chosen frame"),
+        .customPhoto: ("自訂照片", "Custom photo"),
+        .choosePhoto: ("選擇照片…", "Choose Photo…"),
+        .frame: ("畫面", "Frame"),
+        .powerStillHint: ("每張桌布可以分別設定。", "Each wallpaper has its own choice."),
+        .saveLowPower: ("macOS「低耗電模式」開啟時", "When macOS Low Power Mode is on"),
+        .saveOnBattery: ("使用電池時", "When on battery"),
+        .saveBelow: ("使用電池且電量低於", "On battery, at or below"),
+        .pauseCovered: ("桌面被完全遮住時暫停播放", "Pause while the desktop is fully covered"),
+        .newCollage: ("新增拼貼", "New Collage"),
+        .addMedia: ("加入素材…", "Add Media…"),
+        .templates: ("版型", "Templates"),
+        .autoGrid: ("自動格狀", "Auto grid"),
+        .sideBySide: ("左右並排", "Side by side"),
+        .stacked: ("上下堆疊", "Stacked"),
+        .onePlusTwo: ("上一下二", "One over two"),
+        .spaced: ("格狀留白", "Grid with gaps"),
+        .previewShape: ("預覽比例", "Preview shape"),
+        .rotation: ("旋轉", "Rotation"),
+        .corners: ("圓角", "Corners"),
+        .background: ("背景", "Background"),
+        .toFront: ("移到最前", "Bring to Front"),
+        .toBack: ("移到最後", "Send to Back"),
+        .collageHint: ("拖曳移動，拉右下角調整大小。版面會依各螢幕比例自動調整。", "Drag to move, pull the lower-right corner to resize. The layout adapts to each display."),
+        .display: ("螢幕", "Display"),
+        .sameAsDefault: ("與預設相同", "Same as default"),
+        .defaultWallpaper: ("預設桌布", "Default wallpaper"),
+        .none: ("無", "None"),
+        .lockOff: ("不變更", "Leave unchanged"),
+        .lockStill: ("靜態畫面", "Still picture"),
+        .lockVideo: ("動態影片（實驗性）", "Animated (experimental)"),
+        .lockExplain: ("macOS 的鎖定畫面會沿用系統桌布。MotionWall 執行時桌面由它自己顯示，所以兩邊可以不同；結束 MotionWall 後，桌面會顯示這張圖。", "The Lock Screen uses the system wallpaper. While MotionWall runs it draws the desktop itself, so the two can differ. After you quit, the desktop shows this picture."),
+        .lockVideoExplain: ("會把內容轉成 HEVC 影片並登錄為系統的 Aerial 桌布。Apple 沒有公開這個機制，macOS 更新後可能失效。變更前會先備份，並可隨時還原。", "Converts the wallpaper to an HEVC video and registers it as a system Aerial. Apple does not document this, so a macOS update may break it. Your settings are backed up first and can be restored at any time."),
+        .lockNeeds26: ("動態鎖定畫面需要 macOS 26 或更新版本。", "An animated Lock Screen needs macOS 26 or later."),
+        .lockSource: ("來源桌布", "Wallpaper"),
+        .preparing: ("正在轉檔…", "Converting…"),
+        .lockApplied: ("已套用。按 Control-Command-Q 鎖定螢幕即可查看。", "Applied. Press Control-Command-Q to lock and see it."),
+        .restoreSystem: ("還原系統原本的桌布", "Restore Original System Wallpaper"),
+        .lockNotPrepared: ("請先到「系統設定 > 桌布」下載並選用任一動態 Aerial 桌布，開啟「在所有空間顯示」，然後再試一次。", "First open System Settings > Wallpaper, download and select any Aerial, turn on “Show on all Spaces”, then try again."),
+        .lockMalformed: ("這個 macOS 版本的桌布資料格式與預期不同，為了安全，沒有做任何變更。", "This macOS version stores wallpapers in an unfamiliar format, so nothing was changed."),
+        .lockChanged: ("macOS 正在更新桌布設定。請關閉「系統設定」後再試一次。", "macOS was updating its wallpaper settings. Close System Settings and try again."),
+        .general: ("一般", "General"),
+        .language: ("語言", "Language"),
+        .followSystem: ("跟隨系統", "Follow System"),
+        .appearance: ("外觀", "Appearance"),
+        .light: ("Light Mode", "Light Mode"),
+        .dark: ("Dark Mode", "Dark Mode"),
+        .launchAtLogin: ("登入時自動啟動", "Open at login"),
+        .location: ("日照位置", "Sun Position"),
+        .latitude: ("緯度", "Latitude"),
+        .longitude: ("經度", "Longitude"),
+        .locationHint: ("供依太陽位置變換的 HEIC 使用。留空時依時區估算，位置只存在這台 Mac。", "Used by HEICs that follow the sun. Leave empty to estimate from your time zone. Stored only on this Mac."),
+        .pauseAll: ("暫停播放", "Pause"),
+        .resumeAll: ("繼續播放", "Resume"),
+        .unsupportedFile: ("macOS 無法播放或讀取這個檔案：", "macOS cannot play or read this file: "),
+        .exportFailed: ("影片轉檔失敗。", "The video could not be converted."),
+        .resetInvalidState: ("設定檔無法讀取，已另存備份並使用預設值。", "The settings file could not be read. It was kept as a backup and defaults are in use."),
+    ]
+}
