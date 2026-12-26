@@ -138,9 +138,9 @@ public struct SystemWallpaper {
         guard var spaces = store["Spaces"] as? [String: Any] else {
             throw SystemWallpaperError.malformed("Index.plist")
         }
-        // Without this scope macOS is using one wallpaper per Space; the user can switch
-        // on "Show on all Spaces" in System Settings.
-        guard let all = store["AllSpacesAndDisplays"] as? [String: Any],
+        // Without a wallpaper in this scope (type "idle" is a screen saver alone), macOS uses one
+        // per display or Space; the user can switch on "Show on all Spaces" in System Settings.
+        guard let all = store["AllSpacesAndDisplays"] as? [String: Any], all["Type"] as? String != "idle",
               let fallback = store["SystemDefault"] as? [String: Any] else {
             throw SystemWallpaperError.notPrepared
         }

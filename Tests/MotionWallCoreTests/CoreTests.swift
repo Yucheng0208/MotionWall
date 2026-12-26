@@ -212,6 +212,11 @@ final class SystemWallpaperTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: system.selection), before)
         XCTAssertEqual(try Data(contentsOf: system.manifest), Data(manifest.utf8))
 
+        // What macOS 26 writes while "Show on all Spaces" is off.
+        s["AllSpacesAndDisplays"] = ["Type": "idle", "Idle": ["keep": 2]]
+        try write(s)
+        XCTAssertThrowsError(try system.check()) { XCTAssertEqual($0 as? SystemWallpaperError, .notPrepared) }
+
         try write(store())
         try Data("[]".utf8).write(to: system.manifest)
         XCTAssertThrowsError(try system.check()) { XCTAssertEqual($0 as? SystemWallpaperError, .malformed("entries.json")) }
