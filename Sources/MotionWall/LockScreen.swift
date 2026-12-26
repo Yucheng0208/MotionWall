@@ -1,6 +1,7 @@
 import AppKit
 import AVFoundation
 import MotionWallCore
+import VideoToolbox
 
 enum LockScreenError: Error {
     case needsNewerMacOS
@@ -178,6 +179,11 @@ enum VideoExporter {
                 AVVideoAverageBitRateKey: Int(size.width * size.height * CGFloat(fps) * 0.08),
                 AVVideoExpectedSourceFrameRateKey: fps,
                 AVVideoMaxKeyFrameIntervalKey: fps,
+                // Match Apple's own aerials: 10-bit, closed GOPs, and a half-rate base layer that
+                // the system uses to slow playback down when locking and unlocking.
+                AVVideoProfileLevelKey: kVTProfileLevel_HEVC_Main10_AutoLevel as String,
+                kVTCompressionPropertyKey_AllowOpenGOP as String: false,
+                kVTCompressionPropertyKey_BaseLayerFrameRate as String: Double(fps) / 2,
             ],
         ])
         input.expectsMediaDataInRealTime = false
