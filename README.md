@@ -46,3 +46,9 @@ macOS 沒有「鎖定畫面桌布」的公開 API，鎖定畫面會沿用系統�
 ## 參考
 
 系統桌布的檔案格式參考了 [AerialDrop](https://github.com/YapWH1208/AerialDrop) 與 [Mural](https://github.com/da-the-dev/mural) 的公開研究；程式碼為重新撰寫。
+
+## 授權
+
+Copyright (C) 2026 Yu-Cheng Chang
+
+本專案採用 [GNU General Public License v3.0](LICENSE)（`GPL-3.0-only`）。可以自由使用、修改與散布，但散布修改版時必須以相同授權公開原始碼。
