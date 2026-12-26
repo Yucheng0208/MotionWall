@@ -131,9 +131,19 @@ struct LibraryView: View {
         HStack(spacing: 0) {
             ScrollView {
                 if model.state.wallpapers.isEmpty {
-                    ContentUnavailableView(model.t(.emptyLibrary), systemImage: "photo.on.rectangle.angled",
-                                           description: Text(model.t(.emptyLibraryHint)))
-                        .padding(.top, 80)
+                    ContentUnavailableView {
+                        Label(model.t(.emptyLibrary), systemImage: "photo.on.rectangle.angled")
+                    } description: {
+                        Text(model.t(.emptyLibraryHint))
+                    } actions: {
+                        HStack {
+                            Button(model.t(.add), action: chooseFiles).buttonStyle(.borderedProminent)
+                            Button(model.t(.addWeb)) { addingPage = true }
+                            Button(model.t(.newCollage)) { model.newCollage() }
+                        }
+                        .controlSize(.large)
+                    }
+                    .padding(.top, 80)
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 320), spacing: 16)], spacing: 16) {
                         ForEach(model.state.wallpapers) { card($0) }
@@ -163,11 +173,13 @@ struct LibraryView: View {
         .toolbar {
             Button { addingPage = true } label: { Label(model.t(.addWeb), systemImage: "globe") }
             Button { model.newCollage() } label: { Label(model.t(.newCollage), systemImage: "rectangle.3.group") }
-            Button {
-                let urls = model.chooseFiles()
-                Task { await model.add(urls) }
-            } label: { Label(model.t(.add), systemImage: "plus") }
+            Button(action: chooseFiles) { Label(model.t(.add), systemImage: "plus") }
         }
+    }
+
+    private func chooseFiles() {
+        let urls = model.chooseFiles()
+        Task { await model.add(urls) }
     }
 
     private func card(_ wallpaper: Wallpaper) -> some View {
