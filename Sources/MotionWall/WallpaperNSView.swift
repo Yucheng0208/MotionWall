@@ -80,6 +80,8 @@ final class MediaPlayer {
             animate(once: mode == .paused)
         case .dynamicHEIC:
             followSchedule()
+        case .web:
+            break // Shown by WebPageView, never by a layer.
         case .image:
             task = Task { [weak self, frames] in
                 if let image = await frames.frame(0), !Task.isCancelled { self?.show(image) }
@@ -206,6 +208,7 @@ final class WallpaperNSView: NSView {
     private var slots: [Slot] = []
     private var overlay: MediaPlayer?
     private var overlayFile: MediaFile?
+    private var page: WebPageView?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -235,12 +238,16 @@ final class WallpaperNSView: NSView {
         let cells: [CollageCell]
         var background = RGB.black
         switch wallpaper.source {
+        case .media(let file) where file.kind == .web:
+            cells = []
+            showPage(file, live: decision == .play)
         case .media(let file):
             cells = [CollageCell(id: wallpaper.id, media: file, frame: .full, scaling: wallpaper.scaling)]
         case .collage(let collage):
             cells = collage.cells
             background = collage.background
         }
+        if !wallpaper.isWeb { removePage() }
         layer?.backgroundColor = CGColor(srgbRed: background.red, green: background.green, blue: background.blue, alpha: 1)
 
         var old = Dictionary(slots.map { ($0.cell.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -276,9 +283,27 @@ final class WallpaperNSView: NSView {
         needsLayout = true
     }
 
+    private func showPage(_ file: MediaFile, live: Bool) {
+        if page?.file != file {
+            removePage()
+            let new = WebPageView(file, frame: bounds)
+            new.autoresizingMask = [.width, .height]
+            addSubview(new)
+            page = new
+        }
+        page?.isLive = live
+    }
+
+    private func removePage() {
+        page?.stop()
+        page?.removeFromSuperview()
+        page = nil
+    }
+
     func stop() {
         slots.forEach { $0.player.stop() }
         overlay?.stop()
+        removePage()
     }
 
     override func layout() {

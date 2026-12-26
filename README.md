@@ -19,6 +19,8 @@ Scripts/build-app.sh --install
 | 功能 | 說明 |
 | --- | --- |
 | 格式 | macOS 能播放的影片（MP4、MOV…）、GIF、APNG、HEIC、JPEG、PNG。不支援 MKV / WebM 影片 |
+| 網頁 | 網址或本機 HTML 檔，每頁可個別選 Light / Dark；不能點選、登入或放進拼貼，鎖定畫面只能用靜態 |
+| 開機自動套用 | 在設定或選單列開啟後，登入時於背景套用，不開視窗 |
 | 動態 HEIC | 依太陽位置、時間或 Light / Dark Mode 換圖 |
 | 拼貼 | 拖曳、縮放、旋轉、圓角、圖層順序、版型、背景色，影片與 GIF 可混用 |
 | 螢幕 | 每個螢幕可各自設定；Fill / Fit / Stretch / Center |

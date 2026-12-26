@@ -24,7 +24,18 @@ struct MotionWallApp: App {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
-        MainActor.assumeIsolated { AppModel.shared.start() }
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let atLogin = event?.eventID == AEEventID(kAEOpenApplication)
+            && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+        MainActor.assumeIsolated {
+            AppModel.shared.start()
+            guard atLogin else { return }
+            // Apply the wallpapers without opening the main window.
+            NSApplication.shared.setActivationPolicy(.accessory)
+            for window in NSApplication.shared.windows where window.identifier?.rawValue.hasPrefix("main") == true {
+                window.close()
+            }
+        }
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationWillTerminate(_ notification: Notification) {
@@ -50,6 +61,7 @@ private struct MenuContent: View {
                 }
             }
         }
+        Toggle(model.t(.launchAtLogin), isOn: Binding(get: { model.launchAtLogin }, set: { model.launchAtLogin = $0 }))
         Divider()
         Button(model.t(.quit)) { NSApplication.shared.terminate(nil) }
     }

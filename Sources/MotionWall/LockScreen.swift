@@ -131,6 +131,13 @@ final class LockScreenController {
         try? await Task.sleep(for: .seconds(2))
     }
 
+    /// At launch: macOS refreshes its catalogue now and then, which drops our video.
+    func repairVideo(title: String) async {
+        guard Self.supportsVideo, let id = defaults.string(forKey: videoKey),
+              (try? system.repair(id: id, title: title)) == true else { return }
+        await restartWallpaperAgent()
+    }
+
     // MARK: Restore
 
     func restore() async throws {

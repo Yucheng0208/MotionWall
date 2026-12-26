@@ -19,7 +19,7 @@ enum AppFolders {
 }
 
 extension MediaFile {
-    var url: URL { AppFolders.media.appendingPathComponent(fileName) }
+    var url: URL { address ?? AppFolders.media.appendingPathComponent(fileName) }
 }
 
 struct Coordinate: Equatable, Sendable {
@@ -112,7 +112,7 @@ enum Media {
     /// Length in seconds, or the last image index for a dynamic HEIC.
     static func length(of file: MediaFile) async -> Double {
         switch file.kind {
-        case .image: return 0
+        case .image, .web: return 0
         case .video:
             let seconds = (try? await AVURLAsset(url: file.url).load(.duration).seconds) ?? 0
             return seconds.isFinite ? seconds : 0
@@ -134,7 +134,11 @@ actor FrameSource {
 
     init(_ file: MediaFile) {
         self.file = file
-        if file.kind == .video {
+        if file.kind == .web {
+            source = nil
+            delays = []
+            generator = nil
+        } else if file.kind == .video {
             source = nil
             delays = []
             let generator = AVAssetImageGenerator(asset: AVURLAsset(url: file.url))
@@ -164,6 +168,7 @@ actor FrameSource {
     func image(at seconds: Double) async -> CGImage? {
         switch file.kind {
         case .image: return frame(0)
+        case .web: return await WebSnapshot.image(of: file)
         case .dynamicHEIC: return frame(Int(seconds))
         case .animatedImage:
             let total = delays.reduce(0, +)

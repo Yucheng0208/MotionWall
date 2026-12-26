@@ -40,6 +40,8 @@ public enum L10n: String, CaseIterable, Sendable {
     case restoreSystem, lockNotPrepared, lockMalformed, lockChanged
     case general, language, followSystem, appearance, light, dark, launchAtLogin
     case location, latitude, longitude, locationHint
+    case addWeb, webAddress, webHint, chooseHTML, invalidAddress, pageAppearance, webLockStillOnly, webNoCollage
+    case loginHint, loginApproval, openLoginItems
     case pauseAll, resumeAll, unsupportedFile, exportFailed, resetInvalidState
 
     public func text(_ language: AppLanguage) -> String {
@@ -125,11 +127,22 @@ public enum L10n: String, CaseIterable, Sendable {
         .appearance: ("外觀", "Appearance"),
         .light: ("Light Mode", "Light Mode"),
         .dark: ("Dark Mode", "Dark Mode"),
-        .launchAtLogin: ("登入時自動啟動", "Open at login"),
+        .launchAtLogin: ("開機登入後自動套用", "Apply automatically at login"),
         .location: ("日照位置", "Sun Position"),
         .latitude: ("緯度", "Latitude"),
         .longitude: ("經度", "Longitude"),
         .locationHint: ("供依太陽位置變換的 HEIC 使用。留空時依時區估算，位置只存在這台 Mac。", "Used by HEICs that follow the sun. Leave empty to estimate from your time zone. Stored only on this Mac."),
+        .addWeb: ("加入網頁", "Add Web Page"),
+        .webAddress: ("網址", "Address"),
+        .webHint: ("網頁會持續更新，但無法點選或登入，聲音預設靜音。", "The page stays live, but you cannot click it or sign in. Media is muted."),
+        .chooseHTML: ("選擇 HTML 檔…", "Choose HTML File…"),
+        .invalidAddress: ("請輸入有效的 http 或 https 網址。", "Enter a valid http or https address."),
+        .pageAppearance: ("網頁外觀", "Page appearance"),
+        .webLockStillOnly: ("網頁只能用於靜態鎖定畫面。", "Web pages can only be used for a still Lock Screen."),
+        .webNoCollage: ("網頁不能放進拼貼：", "Web pages cannot be placed in a collage: "),
+        .loginHint: ("登入後會在背景自動套用桌布，不會開啟視窗。", "Wallpapers are applied in the background when you log in. No window opens."),
+        .loginApproval: ("macOS 需要你先允許 MotionWall 在登入時開啟。", "macOS needs you to allow MotionWall to open at login."),
+        .openLoginItems: ("開啟登入項目設定", "Open Login Items Settings"),
         .pauseAll: ("暫停播放", "Pause"),
         .resumeAll: ("繼續播放", "Resume"),
         .unsupportedFile: ("macOS 無法播放或讀取這個檔案：", "macOS cannot play or read this file: "),

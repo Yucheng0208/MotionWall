@@ -61,7 +61,7 @@ struct CollageEditor: View {
         .coordinateSpace(name: "canvas")
         .clipped()
         .dropDestination(for: URL.self) { urls, _ in
-            Task { await addMedia(urls.filter(\.isFileURL)) }
+            Task { await addMedia(urls) }
             return true
         }
     }

@@ -117,6 +117,25 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Sun.position(date: date, latitude: 25.03, longitude: 121.56).altitude, 88.4, accuracy: 1)
     }
 
+    func testWebAddresses() throws {
+        XCTAssertEqual(WebAddress.parse(" example.com/a?b=1 ")?.absoluteString, "https://example.com/a?b=1")
+        XCTAssertEqual(WebAddress.parse("http://localhost:3000")?.absoluteString, "http://localhost:3000")
+        XCTAssertEqual(WebAddress.parse("localhost:3000")?.absoluteString, "https://localhost:3000")
+        for bad in ["", "   ", "two words", "javascript://x", "file:///etc/hosts", "https://"] {
+            XCTAssertNil(WebAddress.parse(bad), bad)
+        }
+        XCTAssertTrue(WebAddress.isPage(URL(fileURLWithPath: "/a/index.HTML")))
+        var page = MediaFile.web(URL(string: "https://example.com")!)
+        page.pageAppearance = .dark
+        var state = AppState()
+        state.wallpapers = [Wallpaper(name: "w", source: .media(page))]
+        XCTAssertEqual(try JSONDecoder().decode(AppState.self, from: JSONEncoder().encode(state)), state)
+        XCTAssertEqual(state.referencedFiles, [])
+        // Libraries saved before web pages existed.
+        XCTAssertEqual(try JSONDecoder().decode(MediaFile.self, from: Data(#"{"kind":"image","fileName":"p.jpg"}"#.utf8)),
+                       MediaFile(kind: .image, fileName: "p.jpg"))
+    }
+
     func testEveryStringIsTranslated() {
         for key in L10n.allCases {
             XCTAssertNotNil(L10n.table[key], key.rawValue)
@@ -201,6 +220,20 @@ final class SystemWallpaperTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: system.video(b).path))
         let expected = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(manifest.utf8)) as? NSDictionary)
         XCTAssertEqual(try loadManifest() as NSDictionary, expected)
+    }
+
+    func testRepairAfterCatalogueRefresh() throws {
+        let id = UUID().uuidString
+        try Data([1]).write(to: system.video(id))
+        try system.install(id: id, title: "A")
+        XCTAssertFalse(try system.repair(id: id, title: "A"))
+        try Data(manifest.utf8).write(to: system.manifest)
+        XCTAssertTrue(try system.repair(id: id, title: "A"))
+        XCTAssertTrue(system.isInstalled(id: id))
+        // The user has since picked something else: leave it alone.
+        try Data(manifest.utf8).write(to: system.manifest)
+        try write(store())
+        XCTAssertFalse(try system.repair(id: id, title: "A"))
     }
 
     /// What macOS 26 writes while each display has its own wallpaper.

@@ -73,6 +73,18 @@ public struct SystemWallpaper {
         ids.forEach(deleteFiles)
     }
 
+    /// Puts our catalogue entry back after macOS refreshed the catalogue, but only while the
+    /// video is still the selected wallpaper. Returns whether anything changed.
+    public func repair(id: String, title: String) throws -> Bool {
+        guard FileManager.default.fileExists(atPath: video(id).path),
+              let all = try plist(read(selection))["AllSpacesAndDisplays"] as? [String: Any],
+              Self.assetID(in: all) == id else { return false }
+        let old = try read(manifest)
+        guard try !ownAssetIDs(in: old).contains(id) else { return false }
+        try replace(manifest, old: old, new: addingAsset(id: id, title: title, to: old))
+        return true
+    }
+
     /// False once macOS has refreshed its catalogue or the user picked another wallpaper.
     public func isInstalled(id: String) -> Bool {
         guard let m = try? read(manifest), let ids = try? ownAssetIDs(in: m), ids.contains(id),

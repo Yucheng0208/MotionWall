@@ -7,6 +7,8 @@ public enum MediaKind: String, Codable, Sendable {
     /// Multi-image HEIC carrying Apple's solar / time / appearance metadata.
     case dynamicHEIC
     case image
+    /// A live web page; `MediaFile.address` says which.
+    case web
 
     public var isAnimated: Bool { self == .video || self == .animatedImage }
 }
@@ -15,9 +17,21 @@ public enum MediaKind: String, Codable, Sendable {
 public struct MediaFile: Codable, Hashable, Sendable {
     public var kind: MediaKind
     public var fileName: String
+    /// Web pages only: an http(s) address, or a file URL left in place because pages load
+    /// their scripts and images from the same folder.
+    public var address: URL?
+    /// Web pages only: what the page sees as `prefers-color-scheme`.
+    public var pageAppearance: AppearanceMode?
+
     public init(kind: MediaKind, fileName: String) {
         self.kind = kind
         self.fileName = fileName
+    }
+
+    public static func web(_ address: URL) -> MediaFile {
+        var file = MediaFile(kind: .web, fileName: "")
+        file.address = address
+        return file
     }
 }
 
@@ -159,7 +173,7 @@ public struct AppState: Codable, Equatable, Sendable {
     }
 
     public var referencedFiles: Set<String> {
-        Set(wallpapers.flatMap(\.files).map(\.fileName))
+        Set(wallpapers.flatMap(\.files).map(\.fileName)).subtracting([""])
     }
 
     public mutating func remove(_ id: UUID) {

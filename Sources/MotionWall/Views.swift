@@ -125,6 +125,7 @@ struct LibraryView: View {
     @EnvironmentObject private var model: AppModel
     @State private var selection: UUID?
     @State private var dropping = false
+    @State private var addingPage = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -149,7 +150,7 @@ struct LibraryView: View {
                 }
             }
             .dropDestination(for: URL.self) { urls, _ in
-                Task { await model.add(urls.filter(\.isFileURL)) }
+                Task { await model.add(urls) }
                 return true
             } isTargeted: { dropping = $0 }
 
@@ -158,7 +159,9 @@ struct LibraryView: View {
                 WallpaperInspector(wallpaper: binding).id(selection).frame(width: 290)
             }
         }
+        .sheet(isPresented: $addingPage) { AddPageSheet() }
         .toolbar {
+            Button { addingPage = true } label: { Label(model.t(.addWeb), systemImage: "globe") }
             Button { model.newCollage() } label: { Label(model.t(.newCollage), systemImage: "rectangle.3.group") }
             Button {
                 let urls = model.chooseFiles()
@@ -194,6 +197,73 @@ struct LibraryView: View {
     }
 }
 
+struct AddPageSheet: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(model.t(.addWeb)).font(.headline)
+            TextField("https://", text: $text).textFieldStyle(.roundedBorder).onSubmit(add)
+                .accessibilityLabel(model.t(.webAddress))
+            Text(model.t(.webHint)).font(.callout).foregroundStyle(.secondary)
+            HStack {
+                Button(model.t(.chooseHTML)) {
+                    guard let url = model.choosePage() else { return }
+                    model.addPage(url)
+                    dismiss()
+                }
+                Spacer()
+                Button(model.t(.cancel), role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(model.t(.add), action: add).keyboardShortcut(.defaultAction).disabled(WebAddress.parse(text) == nil)
+            }
+        }
+        .padding(20)
+        .frame(width: 460)
+    }
+
+    private func add() {
+        guard let url = WebAddress.parse(text) else { return }
+        model.addPage(url)
+        dismiss()
+    }
+}
+
+/// Address and Light/Dark choice for one web wallpaper.
+struct PageSettings: View {
+    @EnvironmentObject private var model: AppModel
+    @Binding var wallpaper: Wallpaper
+    let page: MediaFile
+    @State private var text = ""
+
+    var body: some View {
+        if let address = page.address, address.isFileURL {
+            LabeledContent(model.t(.webAddress), value: address.lastPathComponent)
+        } else {
+            TextField(model.t(.webAddress), text: $text)
+                .onAppear { text = page.address?.absoluteString ?? "" }
+                .onSubmit {
+                    guard let url = WebAddress.parse(text) else { return model.errorMessage = model.t(.invalidAddress) }
+                    change { $0.address = url }
+                }
+        }
+        Picker(model.t(.pageAppearance), selection: Binding(
+            get: { page.pageAppearance ?? .system }, set: { new in change { $0.pageAppearance = new } })) {
+            Text(model.t(.followSystem)).tag(AppearanceMode.system)
+            Text(model.t(.light)).tag(AppearanceMode.light)
+            Text(model.t(.dark)).tag(AppearanceMode.dark)
+        }
+        Text(model.t(.webHint)).font(.caption).foregroundStyle(.secondary)
+    }
+
+    private func change(_ edit: (inout MediaFile) -> Void) {
+        var next = page
+        edit(&next)
+        wallpaper.source = .media(next)
+    }
+}
+
 struct WallpaperInspector: View {
     @EnvironmentObject private var model: AppModel
     @Binding var wallpaper: Wallpaper
@@ -225,6 +295,8 @@ struct WallpaperInspector: View {
                 TextField(model.t(.rename), text: $wallpaper.name)
                 if case .collage = wallpaper.source {
                     Button(model.t(.edit)) { model.edit(wallpaper) }
+                } else if let page = wallpaper.webPage {
+                    PageSettings(wallpaper: $wallpaper, page: page)
                 } else {
                     ScalingPicker(scaling: $wallpaper.scaling)
                 }
@@ -233,7 +305,7 @@ struct WallpaperInspector: View {
             Section(model.t(.powerSaving)) {
                 Picker(model.t(.powerStill), selection: stillChoice) {
                     Text(model.t(.currentFrame)).tag(StillChoice.current)
-                    Text(model.t(.chosenFrame)).tag(StillChoice.frame)
+                    if !wallpaper.isWeb { Text(model.t(.chosenFrame)).tag(StillChoice.frame) }
                     Text(model.t(.customPhoto)).tag(StillChoice.photo)
                 }
                 .pickerStyle(.radioGroup)
@@ -317,6 +389,9 @@ struct LockScreenView: View {
                     if !LockScreenController.supportsVideo {
                         Label(model.t(.lockNeeds26), systemImage: "exclamationmark.triangle")
                     }
+                    if source?.isWeb == true {
+                        Label(model.t(.webLockStillOnly), systemImage: "exclamationmark.triangle")
+                    }
                 }
             }
             .disabled(model.lockProgress != nil)
@@ -347,7 +422,7 @@ struct LockScreenView: View {
                         Button(model.t(.apply)) { Task { await model.applyLockScreen() } }
                             .buttonStyle(.borderedProminent)
                             .disabled(model.state.lockMode == .off || source == nil
-                                      || (model.state.lockMode == .video && !LockScreenController.supportsVideo))
+                                      || (model.state.lockMode == .video && (!LockScreenController.supportsVideo || source?.isWeb == true)))
                         Button(model.t(.restoreSystem)) { Task { await model.restoreSystemWallpaper() } }
                     }
                     if model.lockApplied { Label(model.t(.lockApplied), systemImage: "checkmark.circle") }
@@ -376,6 +451,10 @@ struct SettingsView: View {
                     Text(model.t(.dark)).tag(AppearanceMode.dark)
                 }
                 Toggle(model.t(.launchAtLogin), isOn: Binding(get: { model.launchAtLogin }, set: { model.launchAtLogin = $0 }))
+                Text(model.t(.loginHint)).font(.caption).foregroundStyle(.secondary)
+                if model.loginNeedsApproval {
+                    LabeledContent(model.t(.loginApproval)) { Button(model.t(.openLoginItems)) { model.launchAtLogin = true } }
+                }
             }
             Section(model.t(.powerSaving)) {
                 Toggle(model.t(.saveLowPower), isOn: $model.state.power.saveInLowPowerMode)

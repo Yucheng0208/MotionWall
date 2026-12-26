@@ -89,6 +89,8 @@ final class AppModel: ObservableObject {
     func start() {
         applyAppearance()
         refreshDesktop()
+        if state.lockMode == .still { lock.reapplyStill() }
+        Task { await lock.repairVideo(title: state.wallpaper(state.lockWallpaper ?? state.defaultWallpaper)?.name ?? "MotionWall") }
     }
 
     // MARK: Helpers for views
@@ -113,14 +115,33 @@ final class AppModel: ObservableObject {
 
     func add(_ urls: [URL]) async {
         for url in urls {
-            guard let file = await importFile(url) else { continue }
-            let wallpaper = Wallpaper(name: url.deletingPathExtension().lastPathComponent, source: .media(file))
-            state.wallpapers.append(wallpaper)
-            if state.defaultWallpaper == nil { state.defaultWallpaper = wallpaper.id }
+            if WebAddress.isPage(url) || !url.isFileURL {
+                addPage(url)
+            } else if let file = await importFile(url) {
+                append(Wallpaper(name: url.deletingPathExtension().lastPathComponent, source: .media(file)))
+            }
         }
     }
 
+    func addPage(_ url: URL) {
+        guard let address = url.isFileURL ? url : WebAddress.parse(url.absoluteString) else {
+            errorMessage = t(.invalidAddress)
+            return
+        }
+        append(Wallpaper(name: WebAddress.title(address), source: .media(.web(address))))
+    }
+
+    private func append(_ wallpaper: Wallpaper) {
+        state.wallpapers.append(wallpaper)
+        if state.defaultWallpaper == nil { state.defaultWallpaper = wallpaper.id }
+    }
+
+    /// For files that are copied in: everything except web pages.
     func importFile(_ url: URL) async -> MediaFile? {
+        if WebAddress.isPage(url) || !url.isFileURL {
+            errorMessage = t(.webNoCollage) + WebAddress.title(url)
+            return nil
+        }
         do {
             return try await Media.importFile(url)
         } catch let error as UnsupportedFile {
@@ -137,6 +158,12 @@ final class AppModel: ObservableObject {
         panel.allowsMultipleSelection = multiple
         panel.canChooseDirectories = false
         return panel.runModal() == .OK ? panel.urls : []
+    }
+
+    func choosePage() -> URL? {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.html]
+        return panel.runModal() == .OK ? panel.url : nil
     }
 
     func setEverywhere(_ id: UUID) {
@@ -218,6 +245,7 @@ final class AppModel: ObservableObject {
         get { SMAppService.mainApp.status == .enabled }
         set {
             objectWillChange.send()
+            if newValue && loginNeedsApproval { return SMAppService.openSystemSettingsLoginItems() }
             do {
                 if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             } catch {
@@ -225,6 +253,9 @@ final class AppModel: ObservableObject {
             }
         }
     }
+
+    /// The user switched the login item off in System Settings, so only they can allow it again.
+    var loginNeedsApproval: Bool { SMAppService.mainApp.status == .requiresApproval }
 
     private func applyAppearance() {
         switch state.appearance {
