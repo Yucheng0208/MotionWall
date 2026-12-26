@@ -2,7 +2,7 @@
 
 macOS 動態桌布 App：影片、GIF / APNG、動態 HEIC、圖片與自由拼貼，並可更換鎖定畫面。
 
-> **狀態**：早期版本。已在 macOS 15 與 26 的 CI 上編譯並啟動，尚未在實體 Mac 上完整測試；動態鎖定畫面為實驗性功能。
+> **狀態**：早期版本。已在 macOS 15 與 26 的 CI 上編譯並啟動，尚未在實體 Mac 上完整測試。動態鎖定畫面為實驗性功能：已確認 macOS 26 會載入影片，尚未確認鎖定時的播放效果。
 
 ## 建置
 
@@ -30,7 +30,7 @@ Scripts/build-app.sh --install
 macOS 沒有「鎖定畫面桌布」的公開 API，鎖定畫面會沿用系統桌布。MotionWall 用自己的視窗畫桌面，再更換底下的系統桌布，所以兩者可以不同。
 
 - **靜態畫面**（macOS 14 以上）：使用公開 API `setDesktopImageURL`。
-- **動態影片**（macOS 26 以上，實驗性）：把內容轉成 HEVC，登錄為系統的 Aerial 桌布。會修改 `~/Library/Application Support/com.apple.wallpaper` 內的 `entries.json` 與 `Index.plist`，並重新啟動 `WallpaperAgent`。
+- **動態影片**（僅限 macOS 26，實驗性）：把內容轉成 HEVC，登錄為系統的 Aerial 桌布。會修改 `~/Library/Application Support/com.apple.wallpaper` 內的 `entries.json` 與 `Index.plist`，並重新啟動 `WallpaperAgent`。
   - 第一次使用前，請到「系統設定 > 桌布」下載並選用任一 Aerial。
   - 所有螢幕與空間會共用同一個動態鎖定畫面。
   - 這是未公開的格式，macOS 更新後可能失效。格式與預期不符時，App 會拒絕寫入。

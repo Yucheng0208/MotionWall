@@ -4,7 +4,7 @@ import MotionWallCore
 import VideoToolbox
 
 enum LockScreenError: Error {
-    case needsNewerMacOS
+    case unsupportedMacOS
     case exportFailed
 }
 
@@ -20,8 +20,9 @@ final class LockScreenController {
     private let videoKey = "lockVideoID"
     private let stillsKey = "lockStills"
 
+    /// macOS 27 reads its aerial catalogue from elsewhere, so our entry would be ignored there.
     static var supportsVideo: Bool {
-        ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0))
+        ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 26
     }
 
     // MARK: Still
@@ -77,7 +78,7 @@ final class LockScreenController {
     // MARK: Video
 
     func applyVideo(_ wallpaper: Wallpaper, coordinate: Coordinate, progress: @escaping @MainActor (Double) -> Void) async throws {
-        guard Self.supportsVideo else { throw LockScreenError.needsNewerMacOS }
+        guard Self.supportsVideo else { throw LockScreenError.unsupportedMacOS }
         try system.check() // Fail before minutes of encoding, not after.
 
         let size = Geometry.encodeSize(NSScreen.main?.pixelSize ?? CGSize(width: 3840, height: 2160))

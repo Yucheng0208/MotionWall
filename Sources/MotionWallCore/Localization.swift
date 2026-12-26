@@ -111,7 +111,7 @@ public enum L10n: String, CaseIterable, Sendable {
         .lockVideo: ("動態影片（實驗性）", "Animated (experimental)"),
         .lockExplain: ("macOS 的鎖定畫面會沿用系統桌布。MotionWall 執行時桌面由它自己顯示，所以兩邊可以不同；結束 MotionWall 後，桌面會顯示這張圖。", "The Lock Screen uses the system wallpaper. While MotionWall runs it draws the desktop itself, so the two can differ. After you quit, the desktop shows this picture."),
         .lockVideoExplain: ("會把內容轉成 HEVC 影片並登錄為系統的 Aerial 桌布。Apple 沒有公開這個機制，macOS 更新後可能失效。變更前會先備份，並可隨時還原。", "Converts the wallpaper to an HEVC video and registers it as a system Aerial. Apple does not document this, so a macOS update may break it. Your settings are backed up first and can be restored at any time."),
-        .lockNeeds26: ("動態鎖定畫面需要 macOS 26 或更新版本。", "An animated Lock Screen needs macOS 26 or later."),
+        .lockNeeds26: ("動態鎖定畫面目前只支援 macOS 26。", "The animated Lock Screen currently works on macOS 26 only."),
         .lockSource: ("來源桌布", "Wallpaper"),
         .preparing: ("正在轉檔…", "Converting…"),
         .lockApplied: ("已套用。按 Control-Command-Q 鎖定螢幕即可查看。", "Applied. Press Control-Command-Q to lock and see it."),

@@ -205,7 +205,7 @@ final class AppModel: ObservableObject {
             case .malformed: errorMessage = t(.lockMalformed)
             case .changedDuringEdit: errorMessage = t(.lockChanged)
             }
-        } catch LockScreenError.needsNewerMacOS {
+        } catch LockScreenError.unsupportedMacOS {
             errorMessage = t(.lockNeeds26)
         } catch {
             errorMessage = t(.exportFailed) + "\n" + error.localizedDescription
