@@ -35,6 +35,10 @@ codesign --force --sign - "$APP" # Ad-hoc: enough to run on the Mac that built i
 echo "Built $APP"
 
 if [[ "${1:-}" == --install ]]; then
+    # A copy that is still running would keep the old version in use.
+    if pkill -x MotionWall; then
+        for _ in {1..50}; do pgrep -x MotionWall >/dev/null || break; sleep 0.1; done
+    fi
     rm -rf /Applications/MotionWall.app
     ditto "$APP" /Applications/MotionWall.app
     open /Applications/MotionWall.app

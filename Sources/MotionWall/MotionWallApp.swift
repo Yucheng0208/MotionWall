@@ -16,9 +16,44 @@ struct MotionWallApp: App {
         .defaultSize(width: 1040, height: 680)
         .windowResizability(.contentMinSize)
 
-        MenuBarExtra("MotionWall", systemImage: "play.rectangle.on.rectangle") {
+        MenuBarExtra {
             MenuContent().environmentObject(model)
+        } label: {
+            MenuBarLabel()
         }
+    }
+}
+
+/// Opens the main window from anywhere. SwiftUI may skip it at launch (for example when it was
+/// closed before the last quit) and hands out `openWindow` only inside a view.
+@MainActor
+enum MainWindow {
+    static var openScene: (() -> Void)?
+
+    static var current: NSWindow? {
+        NSApplication.shared.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }
+    }
+
+    static func show() {
+        let app = NSApplication.shared
+        app.setActivationPolicy(.regular)
+        openScene?()
+        if let window = current {
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+        }
+        app.activate(ignoringOtherApps: true)
+    }
+}
+
+/// Always present, so it is where `openWindow` is picked up.
+private struct MenuBarLabel: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Image(systemName: "play.rectangle.on.rectangle")
+            .accessibilityLabel("MotionWall")
+            .onAppear { MainWindow.openScene = { openWindow(id: "main") } }
     }
 }
 
@@ -29,13 +64,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
         MainActor.assumeIsolated {
             AppModel.shared.start()
-            guard atLogin else { return }
+            guard atLogin else {
+                // After SwiftUI has finished setting up its scenes.
+                DispatchQueue.main.async { MainWindow.show() }
+                return
+            }
             // Apply the wallpapers without opening the main window.
             NSApplication.shared.setActivationPolicy(.accessory)
-            for window in NSApplication.shared.windows where window.identifier?.rawValue.hasPrefix("main") == true {
-                window.close()
-            }
+            MainWindow.current?.close()
         }
+    }
+    /// Opening the app again (Finder, Dock, Spotlight) while it runs in the background.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        MainActor.assumeIsolated { MainWindow.show() }
+        return false
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationWillTerminate(_ notification: Notification) {
@@ -45,14 +87,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 private struct MenuContent: View {
     @EnvironmentObject private var model: AppModel
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button(model.t(.open)) {
-            NSApplication.shared.setActivationPolicy(.regular)
-            openWindow(id: "main")
-            NSApplication.shared.activate(ignoringOtherApps: true)
-        }
+        Button(model.t(.open)) { MainWindow.show() }
         Button(model.t(model.paused ? .resumeAll : .pauseAll)) { model.paused.toggle() }
         if !model.state.wallpapers.isEmpty {
             Menu(model.t(.useOnAll)) {
