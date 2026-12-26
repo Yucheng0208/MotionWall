@@ -116,7 +116,7 @@ public enum L10n: String, CaseIterable, Sendable {
         .preparing: ("正在轉檔…", "Converting…"),
         .lockApplied: ("已套用。按 Control-Command-Q 鎖定螢幕即可查看。", "Applied. Press Control-Command-Q to lock and see it."),
         .restoreSystem: ("還原系統原本的桌布", "Restore Original System Wallpaper"),
-        .lockNotPrepared: ("請先到「系統設定 > 桌布」下載並選用任一動態 Aerial 桌布，開啟「在所有空間顯示」，然後再試一次。", "First open System Settings > Wallpaper, download and select any Aerial, turn on “Show on all Spaces”, then try again."),
+        .lockNotPrepared: ("請先到「系統設定 > 桌布」下載並選用任一動態 Aerial 桌布，關閉「系統設定」後再試一次。", "First open System Settings > Wallpaper, download and select any Aerial, close System Settings, then try again."),
         .lockMalformed: ("這個 macOS 版本的桌布資料格式與預期不同，為了安全，沒有做任何變更。", "This macOS version stores wallpapers in an unfamiliar format, so nothing was changed."),
         .lockChanged: ("macOS 正在更新桌布設定。請關閉「系統設定」後再試一次。", "macOS was updating its wallpaper settings. Close System Settings and try again."),
         .general: ("一般", "General"),

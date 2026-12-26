@@ -203,19 +203,30 @@ final class SystemWallpaperTests: XCTestCase {
         XCTAssertEqual(try loadManifest() as NSDictionary, expected)
     }
 
-    func testRefusesUnfamiliarLayouts() throws {
+    /// What macOS 26 writes while each display has its own wallpaper.
+    func testPerDisplayWallpapersAreReplacedAndRestored() throws {
         var s = store()
-        s["AllSpacesAndDisplays"] = "$null"
-        try write(s)
-        let before = try Data(contentsOf: system.selection)
-        XCTAssertThrowsError(try system.install(id: UUID().uuidString, title: "")) { XCTAssertEqual($0 as? SystemWallpaperError, .notPrepared) }
-        XCTAssertEqual(try Data(contentsOf: system.selection), before)
-        XCTAssertEqual(try Data(contentsOf: system.manifest), Data(manifest.utf8))
-
-        // What macOS 26 writes while "Show on all Spaces" is off.
         s["AllSpacesAndDisplays"] = ["Type": "idle", "Idle": ["keep": 2]]
         try write(s)
-        XCTAssertThrowsError(try system.check()) { XCTAssertEqual($0 as? SystemWallpaperError, .notPrepared) }
+        let original = try Data(contentsOf: system.selection)
+        let id = UUID().uuidString
+        try system.install(id: id, title: "A")
+        XCTAssertTrue(system.isInstalled(id: id))
+        let after = try load()
+        XCTAssertEqual((after["Displays"] as? NSDictionary)?.count, 0)
+        XCTAssertEqual(((after["Spaces"] as? [String: Any])?["S1"] as? [String: Any])?["Displays"] as? NSDictionary, [:])
+        try system.uninstall()
+        XCTAssertEqual(try Data(contentsOf: system.selection), original)
+    }
+
+    func testRefusesUnfamiliarLayouts() throws {
+        var s = store()
+        s["SystemDefault"] = nil
+        try write(s)
+        let before = try Data(contentsOf: system.selection)
+        XCTAssertThrowsError(try system.install(id: UUID().uuidString, title: "")) { XCTAssertEqual($0 as? SystemWallpaperError, .malformed("Index.plist")) }
+        XCTAssertEqual(try Data(contentsOf: system.selection), before)
+        XCTAssertEqual(try Data(contentsOf: system.manifest), Data(manifest.utf8))
 
         try write(store())
         try Data("[]".utf8).write(to: system.manifest)

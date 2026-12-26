@@ -31,7 +31,8 @@ macOS 沒有「鎖定畫面桌布」的公開 API，鎖定畫面會沿用系統�
 
 - **靜態畫面**（macOS 14 以上）：使用公開 API `setDesktopImageURL`。
 - **動態影片**（macOS 26 以上，實驗性）：把內容轉成 HEVC，登錄為系統的 Aerial 桌布。會修改 `~/Library/Application Support/com.apple.wallpaper` 內的 `entries.json` 與 `Index.plist`，並重新啟動 `WallpaperAgent`。
-  - 第一次使用前，請到「系統設定 > 桌布」下載並選用任一 Aerial，並開啟「在所有空間顯示」。
+  - 第一次使用前，請到「系統設定 > 桌布」下載並選用任一 Aerial。
+  - 所有螢幕與空間會共用同一個動態鎖定畫面。
   - 這是未公開的格式，macOS 更新後可能失效。格式與預期不符時，App 會拒絕寫入。
   - 備份在 `~/Library/Application Support/MotionWall/Backups`。
 

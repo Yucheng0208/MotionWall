@@ -98,10 +98,10 @@ struct FramePicker: View {
             if length > 0 {
                 HStack {
                     if wallpaper.isSingleHEIC {
-                        Slider(value: $seconds, in: 0...length, step: 1).accessibilityLabel(model.t(.frame))
+                        Slider(value: $seconds, in: 0...length, step: 1).labelsHidden().accessibilityLabel(model.t(.frame))
                         Text("\(Int(seconds) + 1) / \(Int(length) + 1)").monospacedDigit()
                     } else {
-                        Slider(value: $seconds, in: 0...length).accessibilityLabel(model.t(.frame))
+                        Slider(value: $seconds, in: 0...length).labelsHidden().accessibilityLabel(model.t(.frame))
                         Text(String(format: "%.2f s", seconds)).monospacedDigit()
                     }
                 }

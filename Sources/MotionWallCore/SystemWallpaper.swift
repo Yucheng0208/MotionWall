@@ -138,11 +138,16 @@ public struct SystemWallpaper {
         guard var spaces = store["Spaces"] as? [String: Any] else {
             throw SystemWallpaperError.malformed("Index.plist")
         }
-        // Without a wallpaper in this scope (type "idle" is a screen saver alone), macOS uses one
-        // per display or Space; the user can switch on "Show on all Spaces" in System Settings.
-        guard let all = store["AllSpacesAndDisplays"] as? [String: Any], all["Type"] as? String != "idle",
-              let fallback = store["SystemDefault"] as? [String: Any] else {
-            throw SystemWallpaperError.notPrepared
+        guard let fallback = store["SystemDefault"] as? [String: Any] else {
+            throw SystemWallpaperError.malformed("Index.plist")
+        }
+        // Type "idle" means a screen saver alone: each display or Space then has its own
+        // wallpaper, which would win over the shared one. `uninstall` brings those back.
+        var all = store["AllSpacesAndDisplays"] as? [String: Any] ?? [:]
+        let perDisplay = all["Type"] as? String != "linked" && all["Type"] as? String != "individual"
+        if perDisplay {
+            all = [:]
+            store["Displays"] = [String: Any]()
         }
         let configuration = try binaryPlist(["assetID": id])
         let options = try binaryPlist(["values": [String: Any]()])
@@ -160,8 +165,9 @@ public struct SystemWallpaper {
         store["AllSpacesAndDisplays"] = link(all)
         store["SystemDefault"] = link(fallback)
         for (key, value) in spaces {
-            guard var space = value as? [String: Any], let scope = space["Default"] as? [String: Any] else { continue }
-            space["Default"] = link(scope)
+            guard var space = value as? [String: Any] else { continue }
+            if perDisplay { space["Displays"] = [String: Any]() }
+            if let scope = space["Default"] as? [String: Any] { space["Default"] = link(scope) }
             spaces[key] = space
         }
         store["Spaces"] = spaces
