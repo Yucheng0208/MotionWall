@@ -24,7 +24,6 @@ struct RootView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .navigationTitle(model.t(model.section.title))
             .toolbar {
                 // Our own: SwiftUI adds one only to windows it creates itself.
                 ToolbarItem(placement: .navigation) {

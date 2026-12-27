@@ -35,7 +35,7 @@ enum MainWindow {
     private static func make() -> NSWindow {
         let host = NSHostingController(rootView: MainContent().environmentObject(AppModel.shared))
         host.sizingOptions = [.minSize]
-        host.sceneBridgingOptions = [.all]
+        host.sceneBridgingOptions = [.toolbars] // WindowGuard sets the title.
         let window = NSWindow(contentViewController: host)
         window.identifier = NSUserInterfaceItemIdentifier("main")
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
@@ -53,7 +53,7 @@ private struct MainContent: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        RootView().background(WindowGuard(language: model.state.language))
+        RootView().background(WindowGuard(title: model.t(model.section.title)))
     }
 }
 
@@ -124,15 +124,19 @@ private struct MenuContent: View {
 }
 
 /// Keeps the main window on screen and at a usable size when displays, resolution or language
-/// change, and hides the Dock icon while the window is closed.
+/// change, names it after the current pane, and hides the Dock icon while the window is closed.
 struct WindowGuard: NSViewRepresentable {
     static let minimum = CGSize(width: 880, height: 560)
-    var language: AppLanguage
+    var title: String
 
     func makeNSView(context: Context) -> GuardView { GuardView() }
-    func updateNSView(_ view: GuardView, context: Context) { view.repairSoon() }
+    func updateNSView(_ view: GuardView, context: Context) {
+        view.title = title
+        view.repairSoon()
+    }
 
     final class GuardView: NSView {
+        var title = ""
         private var tokens: [NSObjectProtocol] = []
 
         override func viewDidMoveToWindow() {
@@ -161,6 +165,7 @@ struct WindowGuard: NSViewRepresentable {
         }
 
         private func repair() {
+            if let window, window.title != title { window.title = title }
             // Leave a window alone while the user is dragging it between displays.
             guard let window, !window.styleMask.contains(.fullScreen), !window.isMiniaturized,
                   NSEvent.pressedMouseButtons == 0,
