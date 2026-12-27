@@ -3,7 +3,12 @@ import MotionWallCore
 import SwiftUI
 
 enum Brand {
-    static let violet = Color(red: 0.45, green: 0.27, blue: 0.93)
+    /// Lighter in Dark Mode, where it is also used for text.
+    static let violet = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.60, green: 0.45, blue: 1.0, alpha: 1)
+            : NSColor(srgbRed: 0.45, green: 0.27, blue: 0.93, alpha: 1)
+    })
     static let pink = Color(red: 1.0, green: 0.42, blue: 0.66)
     static let cyan = Color(red: 0.22, green: 0.74, blue: 0.96)
     static let gradient = LinearGradient(colors: [violet, pink], startPoint: .topLeading, endPoint: .bottomTrailing)

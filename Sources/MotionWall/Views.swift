@@ -19,14 +19,15 @@ struct RootView: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 HStack(spacing: 10) {
                     Logo(size: 40)
-                    Text("MotionWall").font(.system(size: 17, weight: .bold, design: .rounded))
+                    Text("MotionWall").font(.system(size: 17, weight: .bold, design: .rounded)).lineLimit(1).fixedSize()
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 8)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { NowPlaying().padding(10) }
-            .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
             .toolbar(removing: .sidebarToggle)
+            .frame(minWidth: 210)
+            .navigationSplitViewColumnWidth(min: 210, ideal: 220, max: 280)
         } detail: {
             Group {
                 switch model.section {
@@ -67,7 +68,7 @@ private struct NowPlaying: View {
                 FrameImage(wallpaper: current, cornerRadius: 6).frame(width: 48, height: 30)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(current.name).font(.caption.weight(.semibold)).lineLimit(1)
-                    Text(model.t(model.paused ? .pausedState : .nowPlaying)).font(.caption2).foregroundStyle(.secondary)
+                    Text(model.t(model.paused ? .pausedState : .nowPlaying)).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 Button { model.paused.toggle() } label: {
@@ -526,8 +527,7 @@ struct LockScreenView: View {
             }
             .foregroundStyle(.white.opacity(0.9)).shadow(color: .black.opacity(0.3), radius: 6).padding(.bottom, 18)
         }
-        .aspectRatio(16.0 / 10, contentMode: .fit)
-        .frame(maxHeight: 330)
+        .frame(width: 528, height: 330)
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.black.opacity(0.85), lineWidth: 6))
         .shadow(color: .black.opacity(0.25), radius: 14, y: 6)
