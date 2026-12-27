@@ -1,3 +1,5 @@
+<p align="center"><img src="Assets/logo.png" width="128" alt="MotionWall logo"></p>
+
 # MotionWall
 
 macOS 動態桌布 App：影片、GIF / APNG、動態 HEIC、圖片與自由拼貼，並可更換鎖定畫面。
@@ -28,6 +30,7 @@ Scripts/build-app.sh --install
 
 | 功能 | 說明 |
 | --- | --- |
+| 內建桌布 | 極光、海浪、星夜、柔彩，在本機產生成循環影片 |
 | 格式 | macOS 能播放的影片（MP4、MOV…）、GIF、APNG、HEIC、JPEG、PNG。不支援 MKV / WebM 影片 |
 | 網頁 | 網址或本機 HTML 檔，每頁可個別選 Light / Dark；不能點選、登入或放進拼貼，鎖定畫面只能用靜態 |
 | 開機自動套用 | 在設定或選單列開啟後，登入時於背景套用，不開視窗 |
@@ -42,8 +45,9 @@ Scripts/build-app.sh --install
 macOS 沒有「鎖定畫面桌布」的公開 API，鎖定畫面會沿用系統桌布。MotionWall 用自己的視窗畫桌面，再更換底下的系統桌布，所以兩者可以不同。
 
 - **靜態畫面**（macOS 14 以上）：使用公開 API `setDesktopImageURL`。
-- **動態影片**（僅限 macOS 26，實驗性）：把內容轉成 HEVC，登錄為系統的 Aerial 桌布。會修改 `~/Library/Application Support/com.apple.wallpaper` 內的 `entries.json` 與 `Index.plist`，並重新啟動 `WallpaperAgent`。
+- **動態影片**（macOS 26 以上，實驗性）：把內容轉成 HEVC，登錄為系統的 Aerial 桌布。會修改 `~/Library/Application Support/com.apple.wallpaper` 內的 `entries.json` 與 `Index.plist`，並重新啟動 `WallpaperAgent`。
   - 第一次使用前，請到「系統設定 > 桌布」下載並選用任一 Aerial。
+  - macOS 27 改為使用獨立的目錄檔 `aerials/motionwall/entries.json`，並設定 `com.apple.wallpaper.aerial` 的 `AerialManifestLocalPathOverride` 與 `AerialManifestForceLocal`；還原時會恢復原本的值。這部分尚未在 macOS 27 上實測。
   - 所有螢幕與空間會共用同一個動態鎖定畫面。
   - 這是未公開的格式，macOS 更新後可能失效。格式與預期不符時，App 會拒絕寫入。
   - 備份在 `~/Library/Application Support/MotionWall/Backups`。
@@ -58,7 +62,7 @@ macOS 沒有「鎖定畫面桌布」的公開 API，鎖定畫面會沿用系統�
 
 ## 參考
 
-系統桌布的檔案格式參考了 [AerialDrop](https://github.com/YapWH1208/AerialDrop) 與 [Mural](https://github.com/da-the-dev/mural) 的公開研究；程式碼為重新撰寫。
+系統桌布的檔案格式參考了 [AerialDrop](https://github.com/YapWH1208/AerialDrop) 、[Mural](https://github.com/da-the-dev/mural) 與 [Kumo](https://github.com/ItzSudhan/kumo) 的公開研究；程式碼為重新撰寫。
 
 ## 授權
 
