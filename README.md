@@ -4,7 +4,7 @@
 
 macOS 動態桌布 App：影片、GIF / APNG、動態 HEIC、圖片與自由拼貼，並可更換鎖定畫面。
 
-> **狀態**：早期版本。已在 macOS 15 與 26 的 CI 上編譯並啟動，也確認能在 macOS 27 上打開，但尚未完整測試所有功能。動態鎖定畫面為實驗性功能：已確認 macOS 26 會載入影片，尚未確認鎖定時的播放效果。
+> **狀態**：早期版本。已在 macOS 15 與 26 的 CI 上編譯並啟動，也確認能在 macOS 27 上打開，但尚未完整測試所有功能。動態鎖定畫面為實驗性功能：已在一台 macOS 27 的 Mac 上確認鎖定時會播放；macOS 26 只確認會載入影片。
 
 ## 安裝
 
@@ -49,7 +49,7 @@ macOS 沒有「鎖定畫面桌布」的公開 API，鎖定畫面會沿用系統�
 - **靜態畫面**（macOS 14 以上）：使用公開 API `setDesktopImageURL`。
 - **動態影片**（macOS 26 以上，實驗性）：把內容轉成 HEVC，登錄為系統的 Aerial 桌布。會修改 `~/Library/Application Support/com.apple.wallpaper` 內的 `entries.json` 與 `Index.plist`，並重新啟動 `WallpaperAgent`。
   - 第一次使用前，請到「系統設定 > 桌布」下載並選用任一 Aerial。
-  - macOS 27 改為使用獨立的目錄檔 `aerials/motionwall/entries.json`，並設定 `com.apple.wallpaper.aerial` 的 `AerialManifestLocalPathOverride` 與 `AerialManifestForceLocal`；還原時會恢復原本的值。動態鎖定畫面尚未在 macOS 27 上實測。
+  - macOS 27 改為使用獨立的目錄檔 `aerials/motionwall/entries.json`，並設定 `com.apple.wallpaper.aerial` 的 `AerialManifestLocalPathOverride` 與 `AerialManifestForceLocal`；還原時會恢復原本的值。
   - 所有螢幕與空間會共用同一個動態鎖定畫面。
   - 這是未公開的格式，macOS 更新後可能失效。格式與預期不符時，App 會拒絕寫入。
   - 備份在 `~/Library/Application Support/MotionWall/Backups`。
