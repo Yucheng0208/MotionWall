@@ -25,6 +25,8 @@ final class LockScreenController {
         ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26
     }
 
+    var isInUse: Bool { defaults.object(forKey: stillsKey) != nil || defaults.object(forKey: videoKey) != nil }
+
     // MARK: Still
 
     func applyStill(_ wallpaper: Wallpaper, at seconds: Double, coordinate: Coordinate) async throws {
@@ -137,6 +139,8 @@ final class LockScreenController {
     func repairVideo(title: String) async {
         guard Self.supportsVideo, let id = defaults.string(forKey: videoKey),
               (try? system.repair(id: id, title: title)) == true else { return }
+        // Needed when the video was applied before an update to macOS 27.
+        if AerialOverride.isNeeded { AerialOverride.install(system.manifest) }
         await restartWallpaperAgent()
     }
 

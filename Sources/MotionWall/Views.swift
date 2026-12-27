@@ -480,7 +480,13 @@ struct LockScreenView: View {
                     modeCard(.video, "play.circle", .lockVideo, .lockVideoHint)
                 }
                 .disabled(model.lockProgress != nil)
-                if model.state.lockMode != .off { options }
+                if model.state.lockMode != .off {
+                    options
+                } else if model.lockProgress != nil {
+                    ProgressView()
+                } else if model.lockInUse {
+                    restoreButton
+                }
                 VStack(alignment: .leading, spacing: 8) {
                     Text(model.t(.lockExplain))
                     if model.state.lockMode == .video { Text(model.t(.lockVideoExplain)) }
@@ -573,7 +579,7 @@ struct LockScreenView: View {
                 HStack {
                     Button(model.t(.apply)) { Task { await model.applyLockScreen() } }
                         .buttonStyle(.borderedProminent).controlSize(.large).disabled(!canApply)
-                    Button(model.t(.restoreSystem)) { Task { await model.restoreSystemWallpaper() } }.controlSize(.large)
+                    restoreButton
                 }
                 if model.lockApplied {
                     Label(model.t(.lockApplied), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
@@ -583,6 +589,10 @@ struct LockScreenView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
+    }
+
+    private var restoreButton: some View {
+        Button(model.t(.restoreSystem)) { Task { await model.restoreSystemWallpaper() } }.controlSize(.large)
     }
 
     private func warning(_ text: L10n) -> some View {

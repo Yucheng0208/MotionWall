@@ -185,13 +185,15 @@ struct CollageEditor: View {
                         Button(model.t(template.title)) { model.use(template) }
                     }
                     Divider()
-                    Button(model.t(.autoGrid)) { arrange(Geometry.autoRows(count: count, aspect: aspect)) }
-                    Button(model.t(.spaced)) { arrange(Geometry.autoRows(count: count, aspect: aspect), gap: 0.02) }
-                    Button(model.t(.sideBySide)) { arrange([count]) }
-                    Button(model.t(.stacked)) { arrange(Array(repeating: 1, count: count)) }
-                    Button(model.t(.onePlusTwo)) { arrange([1, max(count - 1, 0)]) }
+                    Group {
+                        Button(model.t(.autoGrid)) { arrange(Geometry.autoRows(count: count, aspect: aspect)) }
+                        Button(model.t(.spaced)) { arrange(Geometry.autoRows(count: count, aspect: aspect), gap: 0.02) }
+                        Button(model.t(.sideBySide)) { arrange([count]) }
+                        Button(model.t(.stacked)) { arrange(Array(repeating: 1, count: count)) }
+                        Button(model.t(.onePlusTwo)) { arrange([1, max(count - 1, 0)]) }
+                    }
+                    .disabled(collage.cells.isEmpty)
                 }
-                .disabled(collage.cells.isEmpty)
                 Picker(model.t(.previewShape), selection: $aspect) {
                     ForEach(Self.shapes) { Text($0.id).tag($0.aspect) }
                 }
@@ -243,6 +245,7 @@ struct CollageEditor: View {
             next.cells[index].rotation = 0
         }
         collage = next
+        model.dropEmptySlots()
     }
 
     private func chooseMedia(for slot: UUID? = nil) {

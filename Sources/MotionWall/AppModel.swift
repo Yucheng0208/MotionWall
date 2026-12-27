@@ -80,7 +80,7 @@ final class AppModel: ObservableObject {
         observe(NotificationCenter.default, NSApplication.didChangeScreenParametersNotification) { model in
             model.screens = NSScreen.screens
             model.refreshDesktop()
-            model.lock.reapplyStill()
+            if model.state.lockMode == .still { model.lock.reapplyStill() }
         }
         observe(NSWorkspace.shared.notificationCenter, NSWorkspace.activeSpaceDidChangeNotification) { model in
             if model.state.lockMode == .still { model.lock.reapplyStill() }
@@ -214,7 +214,7 @@ final class AppModel: ObservableObject {
 
     func newCollage() {
         draft = Wallpaper(name: "\(t(.collagePrefix)) \(state.wallpapers.count + 1)", source: .collage(Collage()))
-        (slots, slotOrder) = ([], [])
+        dropEmptySlots()
         section = .collage
     }
 
@@ -241,6 +241,9 @@ final class AppModel: ObservableObject {
         draft.source = .collage(collage)
     }
 
+    /// For layouts that place every cell themselves.
+    func dropEmptySlots() { (slots, slotOrder) = ([], []) }
+
     /// Fills the given template place, or the next empty one. Returns the new cell, or nil when none is left.
     func fill(_ slot: UUID? = nil, with file: MediaFile) -> UUID? {
         guard case .collage(var collage) = draft.source,
@@ -254,7 +257,7 @@ final class AppModel: ObservableObject {
 
     func edit(_ wallpaper: Wallpaper) {
         draft = wallpaper
-        (slots, slotOrder) = ([], [])
+        dropEmptySlots()
         section = .collage
     }
 
@@ -269,6 +272,9 @@ final class AppModel: ObservableObject {
     }
 
     // MARK: Lock Screen
+
+    /// True while the system wallpaper is one of ours, whatever mode is selected now.
+    var lockInUse: Bool { lock.isInUse }
 
     func applyLockScreen() async {
         guard lockProgress == nil, let wallpaper = state.wallpaper(state.lockWallpaper ?? state.defaultWallpaper) else { return }
@@ -357,6 +363,9 @@ final class AppModel: ObservableObject {
 
     /// Runs only at launch, when no unsaved collage can still be using a file.
     private static func trashUnusedMedia(keeping used: Set<String>) {
+        // A settings file that could not be read may still list media, so keep everything for it.
+        let saved = (try? FileManager.default.contentsOfDirectory(atPath: AppFolders.support.path)) ?? []
+        guard !saved.contains(where: { $0.hasPrefix("state-unreadable-") }) else { return }
         let files = (try? FileManager.default.contentsOfDirectory(at: AppFolders.media, includingPropertiesForKeys: nil)) ?? []
         for file in files where !used.contains(file.lastPathComponent) {
             try? FileManager.default.trashItem(at: file, resultingItemURL: nil)
