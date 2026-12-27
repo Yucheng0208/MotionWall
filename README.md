@@ -38,7 +38,7 @@ Scripts/build-app.sh --install
 | 拼貼 | 6 款模板（雙拼、主圖三格、四格、照片牆、電影橫幅、子母畫面）；拖曳、縮放、旋轉、圓角、圖層順序、版型、背景色，影片與 GIF 可混用 |
 | 螢幕 | 每個螢幕可各自設定；Fill / Fit / Stretch / Center |
 | 省電 | 低耗電模式、使用電池或低電量時觸發；每張桌布可選目前畫面、指定 frame 或自訂照片 |
-| 介面 | 繁體中文 / English、Light / Dark / 跟隨系統、視窗尺寸自動修正 |
+| 介面 | 繁體中文（臺灣）、简体中文、English、日本語、한국어、Bahasa Melayu、Light / Dark / 跟隨系統、視窗尺寸自動修正 |
 
 ## 鎖定畫面的運作方式
 
@@ -58,7 +58,7 @@ macOS 沒有「鎖定畫面桌布」的公開 API，鎖定畫面會沿用系統�
 
 - `Sources/MotionWallCore`：純 Foundation 邏輯（版面、省電規則、HEIC 排程、系統桌布檔案、翻譯）
 - `Sources/MotionWall`：macOS App
-- 新增語言：在 `Localization.swift` 加一個 case 與一欄文字
+- 新增語言：在 `Localization.swift` 加一個 case、在 `Translations.swift` 加一欄文字，並把代碼加進 `Scripts/build-app.sh`
 
 ## 參考
 

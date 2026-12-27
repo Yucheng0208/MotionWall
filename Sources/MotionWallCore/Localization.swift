@@ -1,26 +1,40 @@
 import Foundation
 
-/// To add a language: add a case here and one column in `L10n.table`. A test checks completeness.
+/// To add a language: add a case here, one column in `L10n.more` and the code in `Scripts/build-app.sh`.
+/// A test checks completeness.
 public enum AppLanguage: String, Codable, CaseIterable, Sendable {
     case system
     case zhHant = "zh-Hant"
-    case en
+    case zhHans = "zh-Hans"
+    case en, ja, ko, ms
 
-    public static let concrete: [AppLanguage] = [.zhHant, .en]
+    public static let concrete: [AppLanguage] = [.zhHant, .zhHans, .en, .ja, .ko, .ms]
 
     public var nativeName: String {
         switch self {
         case .system: return ""
-        case .zhHant: return "繁體中文"
+        case .zhHant: return "繁體中文（臺灣）"
+        case .zhHans: return "简体中文"
         case .en: return "English"
+        case .ja: return "日本語"
+        case .ko: return "한국어"
+        case .ms: return "Bahasa Melayu"
         }
     }
 
     public func resolved(preferred: [String] = Locale.preferredLanguages) -> AppLanguage {
         guard self == .system else { return self }
         for code in preferred {
-            if code.hasPrefix("zh") { return .zhHant }
-            if code.hasPrefix("en") { return .en }
+            let parts = code.split(whereSeparator: { $0 == "-" || $0 == "_" }).map(String.init)
+            switch parts.first {
+            case "zh":
+                if parts.contains("Hant") { return .zhHant }
+                if parts.contains("Hans") { return .zhHans }
+                return parts.contains(where: ["TW", "HK", "MO"].contains) ? .zhHant : .zhHans
+            case let base?:
+                if let match = Self.concrete.first(where: { $0.rawValue == base }) { return match }
+            case nil: break
+            }
         }
         return .en
     }
@@ -52,8 +66,17 @@ public enum L10n: String, CaseIterable, Sendable {
     case pauseAll, resumeAll, unsupportedFile, exportFailed, resetInvalidState
 
     public func text(_ language: AppLanguage) -> String {
-        let row = Self.table[self]
-        return (language.resolved() == .zhHant ? row?.zh : row?.en) ?? rawValue
+        let row = Self.table[self], more = Self.more[self]
+        let text: String?
+        switch language.resolved() {
+        case .zhHant: text = row?.zh
+        case .zhHans: text = more?.zhHans
+        case .ja: text = more?.ja
+        case .ko: text = more?.ko
+        case .ms: text = more?.ms
+        case .en, .system: text = row?.en
+        }
+        return text ?? row?.en ?? rawValue
     }
 
     static let table: [L10n: (zh: String, en: String)] = [

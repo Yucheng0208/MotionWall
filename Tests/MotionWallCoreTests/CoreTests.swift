@@ -161,10 +161,15 @@ final class CoreTests: XCTestCase {
     func testEveryStringIsTranslated() {
         for key in L10n.allCases {
             XCTAssertNotNil(L10n.table[key], key.rawValue)
+            XCTAssertNotNil(L10n.more[key], key.rawValue)
             for language in AppLanguage.concrete { XCTAssertFalse(key.text(language).isEmpty) }
         }
         XCTAssertEqual(AppLanguage.system.resolved(preferred: ["zh-Hant-TW", "en"]), .zhHant)
         XCTAssertEqual(AppLanguage.system.resolved(preferred: ["fr-FR"]), .en)
+        for (code, language) in [("zh-Hans-TW", AppLanguage.zhHans), ("zh-CN", .zhHans), ("zh_HK", .zhHant), ("zh-Hant-CN", .zhHant),
+                                 ("ja-JP", .ja), ("ko-KR", .ko), ("ms-MY", .ms), ("en-GB", .en)] {
+            XCTAssertEqual(AppLanguage.system.resolved(preferred: ["fr-FR", code]), language, code)
+        }
     }
 
     func testStateRoundTripAndRemoval() throws {
