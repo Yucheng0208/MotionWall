@@ -16,10 +16,13 @@ jobs:
       - run: Scripts/build-app.sh --universal
       - run: lipo dist/MotionWall.app/Contents/MacOS/MotionWall -verify_arch arm64 x86_64
       - run: ditto -c -k --keepParent dist/MotionWall.app MotionWall.zip
+      - run: Scripts/build-dmg.sh && mv dist/MotionWall.dmg .
       - uses: actions/upload-artifact@v4
         with:
           name: MotionWall
-          path: MotionWall.zip
+          path: |
+            MotionWall.zip
+            MotionWall.dmg
 
   # Install the packaged app on both kinds of Mac and check that its window appears.
   launch:
@@ -37,6 +40,10 @@ jobs:
           uname -m
           ditto -x -k MotionWall.zip /Applications
           codesign --verify --strict /Applications/MotionWall.app
+          hdiutil attach -nobrowse -readonly MotionWall.dmg
+          codesign --verify --strict /Volumes/MotionWall/MotionWall.app
+          [[ "$(readlink /Volumes/MotionWall/Applications)" == /Applications ]]
+          hdiutil detach /Volumes/MotionWall
           open /Applications/MotionWall.app
           log="$HOME/Library/Logs/MotionWall.log"
           for _ in {1..60}; do [[ -f "$log" ]] && break; sleep 1; done
@@ -64,10 +71,10 @@ jobs:
       - run: |
           title="MotionWall ${GITHUB_REF_NAME#v}"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" MotionWall.zip --clobber
+            gh release upload "$GITHUB_REF_NAME" MotionWall.dmg MotionWall.zip --clobber
             gh release edit "$GITHUB_REF_NAME" --title "$title" --notes "$NOTES"
           else
-            gh release create "$GITHUB_REF_NAME" MotionWall.zip --verify-tag --title "$title" --notes "$NOTES"
+            gh release create "$GITHUB_REF_NAME" MotionWall.dmg MotionWall.zip --verify-tag --title "$title" --notes "$NOTES"
           fi
         env:
           GH_REPO: ${{ github.repository }}
@@ -75,10 +82,10 @@ jobs:
           NOTES: |
             Dynamic wallpapers for macOS 14 or later, on Apple silicon and Intel.
 
-            Paste this into Terminal to install or update:
+            Open `MotionWall.dmg` and drag MotionWall into Applications, or paste this into Terminal to install or update:
 
             ```bash
             curl -fL https://github.com/${{ github.repository }}/releases/latest/download/MotionWall.zip -o /tmp/MotionWall.zip && { pkill -x MotionWall; sleep 1; rm -rf /Applications/MotionWall.app; ditto -x -k /tmp/MotionWall.zip /Applications && open /Applications/MotionWall.app; }
             ```
 
-            This is an early version. It is signed ad hoc and not notarized by Apple, so if you download it with a browser instead, macOS blocks the first launch until you allow it in System Settings > Privacy & Security.
+            This is an early version. It is signed ad hoc and not notarized by Apple, so after a download with a browser, macOS blocks the first launch until you allow it in System Settings > Privacy & Security.

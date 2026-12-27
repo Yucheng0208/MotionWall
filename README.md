@@ -8,13 +8,15 @@ macOS 動態桌布 App：影片、GIF / APNG、動態 HEIC、圖片與自由拼�
 
 ## 安裝
 
-需要 macOS 14 以上，支援 Apple 晶片與 Intel。在「終端機」貼上這行，更新也用同一行：
+需要 macOS 14 以上，支援 Apple 晶片與 Intel。
+
+下載 [MotionWall.dmg](https://github.com/Yucheng0208/MotionWall/releases/latest/download/MotionWall.dmg)，打開後把 MotionWall 拖進「應用程式」。或在「終端機」貼上這行，更新也用同一行：
 
 ```bash
 curl -fL https://github.com/Yucheng0208/MotionWall/releases/latest/download/MotionWall.zip -o /tmp/MotionWall.zip && { pkill -x MotionWall; sleep 1; rm -rf /Applications/MotionWall.app; ditto -x -k /tmp/MotionWall.zip /Applications && open /Applications/MotionWall.app; }
 ```
 
-App 沒有經過 Apple 公證。如果改用瀏覽器下載，第一次開啟會被擋下，請到「系統設定 > 隱私權與安全性」允許。
+App 沒有經過 Apple 公證。用瀏覽器下載時，第一次開啟會被擋下，請到「系統設定 > 隱私權與安全性」允許；用終端機安裝則不會。
 
 ## 建置
 
@@ -24,7 +26,7 @@ App 沒有經過 Apple 公證。如果改用瀏覽器下載，第一次開啟會
 Scripts/build-app.sh --install
 ```
 
-會產生 `dist/MotionWall.app`，複製到 `/Applications` 並開啟。單元測試用 `swift test`（需要完整的 Xcode）。
+會產生 `dist/MotionWall.app`，複製到 `/Applications` 並開啟。`Scripts/build-dmg.sh` 可再包成 `.dmg`。單元測試用 `swift test`（需要完整的 Xcode）。
 
 ## 功能
 
