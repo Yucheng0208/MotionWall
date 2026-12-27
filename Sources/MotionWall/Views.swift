@@ -9,9 +9,23 @@ struct RootView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
             List(Pane.allCases, selection: Binding(get: { model.section }, set: { if let new = $0 { model.section = new } })) { section in
-                Label(model.t(section.title), systemImage: section.symbol).tag(section)
+                HStack(spacing: 10) {
+                    SymbolTile(symbol: section.symbol, color: section.color)
+                    Text(model.t(section.title)).font(.body.weight(.medium))
+                }
+                .padding(.vertical, 4)
+                .tag(section)
             }
-            .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 240)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                HStack(spacing: 10) {
+                    Logo(size: 40)
+                    Text("MotionWall").font(.system(size: 17, weight: .bold, design: .rounded))
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 8)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) { NowPlaying().padding(10) }
+            .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
             .toolbar(removing: .sidebarToggle)
         } detail: {
             Group {
@@ -33,11 +47,55 @@ struct RootView: View {
                 }
             }
         }
+        .tint(Brand.violet)
         .frame(minWidth: WindowGuard.minimum.width, minHeight: WindowGuard.minimum.height - 30)
         .alert(model.t(.error), isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button(model.t(.done)) { model.errorMessage = nil }
         } message: {
             Text(model.errorMessage ?? "")
+        }
+    }
+}
+
+/// The small player at the bottom of the sidebar.
+private struct NowPlaying: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        HStack(spacing: 9) {
+            if let current = model.current {
+                FrameImage(wallpaper: current, cornerRadius: 6).frame(width: 48, height: 30)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(current.name).font(.caption.weight(.semibold)).lineLimit(1)
+                    Text(model.t(model.paused ? .pausedState : .nowPlaying)).font(.caption2).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Button { model.paused.toggle() } label: {
+                    Image(systemName: model.paused ? "play.fill" : "pause.fill").frame(width: 24, height: 24).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(model.t(model.paused ? .resumeAll : .pauseAll))
+                .accessibilityLabel(model.t(model.paused ? .resumeAll : .pauseAll))
+            } else {
+                Image(systemName: "photo.on.rectangle.angled").foregroundStyle(.secondary)
+                Text(model.t(.noWallpaper)).font(.caption).foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(8)
+        .frame(minHeight: 46)
+        .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+extension Pane {
+    var color: Color {
+        switch self {
+        case .library: return Brand.violet
+        case .collage: return Brand.pink
+        case .displays: return Brand.cyan
+        case .lockScreen: return .orange
+        case .settings: return .gray
         }
     }
 }
@@ -69,6 +127,7 @@ struct FrameImage: View {
     @EnvironmentObject private var model: AppModel
     let wallpaper: Wallpaper
     var seconds: Double = 0
+    var cornerRadius: CGFloat = 10
     @State private var image: CGImage?
 
     private struct Key: Equatable {
@@ -83,7 +142,7 @@ struct FrameImage: View {
             if let image { Image(decorative: image, scale: 1).resizable() } else { ProgressView().controlSize(.small) }
         }
         .aspectRatio(16.0 / 10, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .task(id: Key(source: wallpaper.source, scaling: wallpaper.scaling, seconds: seconds)) {
             if image != nil { try? await Task.sleep(for: .milliseconds(80)) } // Skip frames while a slider moves.
             guard !Task.isCancelled else { return }
@@ -99,11 +158,12 @@ struct FramePicker: View {
     @EnvironmentObject private var model: AppModel
     let wallpaper: Wallpaper
     @Binding var seconds: Double
+    var showsImage = true
     @State private var length = 0.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            FrameImage(wallpaper: wallpaper, seconds: seconds)
+            if showsImage { FrameImage(wallpaper: wallpaper, seconds: seconds) }
             if length > 0 {
                 HStack {
                     if wallpaper.isSingleHEIC {
@@ -128,96 +188,7 @@ struct FramePicker: View {
     }
 }
 
-// MARK: - Library
-
-struct LibraryView: View {
-    @EnvironmentObject private var model: AppModel
-    @State private var selection: UUID?
-    @State private var dropping = false
-    @State private var addingPage = false
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ScrollView {
-                if model.state.wallpapers.isEmpty {
-                    ContentUnavailableView {
-                        Label(model.t(.emptyLibrary), systemImage: "photo.on.rectangle.angled")
-                    } description: {
-                        Text(model.t(.emptyLibraryHint))
-                    } actions: {
-                        HStack {
-                            Button(model.t(.add), action: chooseFiles).buttonStyle(.borderedProminent)
-                            Button(model.t(.addWeb)) { addingPage = true }
-                            Button(model.t(.newCollage)) { model.newCollage() }
-                        }
-                        .controlSize(.large)
-                        .fixedSize()
-                    }
-                    .padding(.top, 80)
-                } else {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 320), spacing: 16)], spacing: 16) {
-                        ForEach(model.state.wallpapers) { card($0) }
-                    }
-                    .padding(20)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay {
-                if dropping {
-                    RoundedRectangle(cornerRadius: 12).strokeBorder(Color.accentColor, lineWidth: 3)
-                        .overlay(Text(model.t(.dropHint)).font(.title2).padding().background(.regularMaterial, in: Capsule()))
-                        .padding(8)
-                }
-            }
-            .dropDestination(for: URL.self) { urls, _ in
-                Task { await model.add(urls) }
-                return true
-            } isTargeted: { dropping = $0 }
-
-            if let selection, let binding = model.binding(for: selection) {
-                Divider()
-                WallpaperInspector(wallpaper: binding).id(selection).frame(width: 290)
-            }
-        }
-        .sheet(isPresented: $addingPage) { AddPageSheet() }
-        .toolbar {
-            Button { addingPage = true } label: { Label(model.t(.addWeb), systemImage: "globe") }
-            Button { model.newCollage() } label: { Label(model.t(.newCollage), systemImage: "rectangle.3.group") }
-            Button(action: chooseFiles) { Label(model.t(.add), systemImage: "plus") }
-        }
-    }
-
-    private func chooseFiles() {
-        let urls = model.chooseFiles()
-        Task { await model.add(urls) }
-    }
-
-    private func card(_ wallpaper: Wallpaper) -> some View {
-        Button { selection = wallpaper.id } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                FrameImage(wallpaper: wallpaper)
-                    .overlay(alignment: .topTrailing) {
-                        if model.isActive(wallpaper.id) {
-                            Text(model.t(.active)).font(.caption).padding(.horizontal, 8).padding(.vertical, 3)
-                                .background(.regularMaterial, in: Capsule()).padding(6)
-                        }
-                    }
-                    .overlay {
-                        if selection == wallpaper.id {
-                            RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor, lineWidth: 3)
-                        }
-                    }
-                Text(wallpaper.name).lineLimit(1).truncationMode(.middle)
-            }
-        }
-        .buttonStyle(.plain)
-        .contextMenu {
-            Button(model.t(.useOnAll)) { model.setEverywhere(wallpaper.id) }
-            if case .collage = wallpaper.source { Button(model.t(.edit)) { model.edit(wallpaper) } }
-            Button(model.t(.delete), role: .destructive) { model.state.remove(wallpaper.id) }
-        }
-    }
-}
+// MARK: - Library details
 
 struct AddPageSheet: View {
     @EnvironmentObject private var model: AppModel
@@ -289,6 +260,7 @@ struct PageSettings: View {
 struct WallpaperInspector: View {
     @EnvironmentObject private var model: AppModel
     @Binding var wallpaper: Wallpaper
+    let close: () -> Void
 
     private enum StillChoice: Hashable { case current, frame, photo }
 
@@ -311,7 +283,13 @@ struct WallpaperInspector: View {
     var body: some View {
         Form {
             Section {
-                WallpaperPreview(wallpaper: wallpaper, coordinate: model.coordinate)
+                HStack {
+                    Text(model.t(.details)).font(.headline)
+                    Spacer()
+                    Button(action: close) { Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary) }
+                        .buttonStyle(.plain).help(model.t(.close)).accessibilityLabel(model.t(.close))
+                }
+                WallpaperPreview(wallpaper: wallpaper, decision: model.previewDecision, coordinate: model.coordinate)
                     .aspectRatio(16.0 / 10, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                 TextField(model.t(.rename), text: $wallpaper.name)
@@ -357,35 +335,123 @@ struct WallpaperInspector: View {
 
 struct DisplaysView: View {
     @EnvironmentObject private var model: AppModel
+    /// Nil edits the default used by every display without its own choice.
+    @State private var display: String?
+
+    private var choice: UUID? { display == nil ? model.state.defaultWallpaper : display.flatMap { model.state.perDisplay[$0] } }
 
     var body: some View {
-        Form {
-            Section {
-                wallpaperPicker(model.t(.defaultWallpaper), none: .none, selection: $model.state.defaultWallpaper)
-            }
-            ForEach(model.screens, id: \.stableID) { screen in
-                let id = screen.stableID
-                Section(screen.localizedName) {
-                    LabeledContent(model.t(.display), value: "\(Int(screen.pixelSize.width)) × \(Int(screen.pixelSize.height))")
-                    wallpaperPicker(model.t(.library), none: .sameAsDefault, selection: Binding(
-                        get: { model.state.perDisplay[id] }, set: { model.state.perDisplay[id] = $0 }))
-                    if let wallpaper = model.state.wallpaper(forDisplay: id) {
-                        WallpaperPreview(wallpaper: wallpaper, decision: .pause, coordinate: model.coordinate)
-                            .aspectRatio(screen.frame.width / max(screen.frame.height, 1), contentMode: .fit)
-                            .frame(maxHeight: 180)
-                            .frame(maxWidth: .infinity)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text(model.t(.displaysHint)).foregroundStyle(.secondary)
+                arrangement
+                    .frame(height: 260)
+                    .padding(18)
+                    .frame(maxWidth: .infinity)
+                    .card(cornerRadius: 22)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        pill(model.t(.allDisplays), symbol: "rectangle.on.rectangle", id: nil)
+                        ForEach(model.screens, id: \.stableID) { pill($0.localizedName, symbol: "display", id: $0.stableID) }
                     }
                 }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 14)], spacing: 14) {
+                    option(nil)
+                    ForEach(model.state.wallpapers) { option($0) }
+                }
             }
+            .padding(24)
         }
-        .formStyle(.grouped)
+        .onChange(of: model.screens) { _, screens in
+            if let display, !screens.contains(where: { $0.stableID == display }) { self.display = nil }
+        }
     }
 
-    private func wallpaperPicker(_ title: String, none: L10n, selection: Binding<UUID?>) -> some View {
-        Picker(title, selection: selection) {
-            Text(model.t(none)).tag(UUID?.none)
-            ForEach(model.state.wallpapers) { Text($0.name).tag(UUID?.some($0.id)) }
+    /// The displays where they really are, to scale.
+    private var arrangement: some View {
+        GeometryReader { proxy in
+            let frames = model.screens.map(\.frame)
+            let all = frames.dropFirst().reduce(frames.first ?? .zero) { $0.union($1) }
+            let scale = min(proxy.size.width / max(all.width, 1), proxy.size.height / max(all.height, 1))
+            ForEach(model.screens, id: \.stableID) { screen in
+                let f = screen.frame
+                monitor(screen)
+                    .frame(width: max(f.width * scale - 8, 1), height: max(f.height * scale - 8, 1))
+                    .position(x: proxy.size.width / 2 + (f.midX - all.midX) * scale,
+                              y: proxy.size.height / 2 - (f.midY - all.midY) * scale) // AppKit's y points up.
+            }
         }
+    }
+
+    private func monitor(_ screen: NSScreen) -> some View {
+        let id = screen.stableID
+        let isOn = display == id || display == nil && model.state.perDisplay[id] == nil
+        return Button { display = id } label: {
+            ZStack {
+                Color.black
+                if let wallpaper = model.state.wallpaper(forDisplay: id) {
+                    WallpaperPreview(wallpaper: wallpaper, decision: model.previewDecision, coordinate: model.coordinate)
+                } else {
+                    Image(systemName: "photo").font(.largeTitle).foregroundStyle(.white.opacity(0.4))
+                }
+            }
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(screen.localizedName).font(.caption.weight(.semibold))
+                    Text("\(Int(screen.pixelSize.width)) × \(Int(screen.pixelSize.height))").font(.caption2).opacity(0.8)
+                }
+                .lineLimit(1)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 9).padding(.vertical, 6)
+                .background(.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+                .padding(8)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(isOn ? AnyShapeStyle(Brand.gradient) : AnyShapeStyle(.primary.opacity(0.25)), lineWidth: isOn ? 3 : 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(screen.localizedName)
+    }
+
+    private func pill(_ title: String, symbol: String, id: String?) -> some View {
+        let isOn = display == id
+        return Button { display = id } label: {
+            Label(title, systemImage: symbol).font(.callout.weight(.medium)).fixedSize()
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .background(isOn ? AnyShapeStyle(Brand.gradient) : AnyShapeStyle(.primary.opacity(0.06)), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private func option(_ wallpaper: Wallpaper?) -> some View {
+        let isOn = choice == wallpaper?.id
+        return Button {
+            if let display { model.state.perDisplay[display] = wallpaper?.id } else { model.state.defaultWallpaper = wallpaper?.id }
+        } label: {
+            VStack(spacing: 0) {
+                if let wallpaper {
+                    FrameImage(wallpaper: wallpaper, cornerRadius: 0)
+                } else {
+                    Color.primary.opacity(0.05).aspectRatio(16.0 / 10, contentMode: .fit)
+                        .overlay(Image(systemName: display == nil ? "nosign" : "arrow.uturn.backward").font(.title2).foregroundStyle(.secondary))
+                }
+                HStack {
+                    Text(wallpaper?.name ?? model.t(display == nil ? .none : .sameAsDefault)).font(.caption.weight(.medium)).lineLimit(1)
+                    Spacer(minLength: 0)
+                    if isOn { Image(systemName: "checkmark.circle.fill").foregroundStyle(Brand.violet) }
+                }
+                .padding(.horizontal, 10).padding(.vertical, 8)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .card(cornerRadius: 14, highlighted: isOn)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 
@@ -395,63 +461,132 @@ struct LockScreenView: View {
     @EnvironmentObject private var model: AppModel
 
     private var source: Wallpaper? { model.state.wallpaper(model.state.lockWallpaper ?? model.state.defaultWallpaper) }
+    private var canApply: Bool {
+        switch model.state.lockMode {
+        case .off: return false
+        case .still: return source != nil
+        case .video: return source != nil && source?.isWeb == false && LockScreenController.supportsVideo
+        }
+    }
 
     var body: some View {
-        Form {
-            Section {
-                Picker(model.t(.lockScreen), selection: $model.state.lockMode) {
-                    Text(model.t(.lockOff)).tag(LockScreenMode.off)
-                    Text(model.t(.lockStill)).tag(LockScreenMode.still)
-                    Text(model.t(.lockVideo)).tag(LockScreenMode.video)
-                }
-                .pickerStyle(.radioGroup)
-                Text(model.t(.lockExplain)).font(.callout).foregroundStyle(.secondary)
-                if model.state.lockMode == .video {
-                    Text(model.t(.lockVideoExplain)).font(.callout).foregroundStyle(.secondary)
-                    if !LockScreenController.supportsVideo {
-                        Label(model.t(.lockNeeds26), systemImage: "exclamationmark.triangle")
-                    }
-                    if source?.isWeb == true {
-                        Label(model.t(.webLockStillOnly), systemImage: "exclamationmark.triangle")
-                    }
-                }
-            }
-            .disabled(model.lockProgress != nil)
-
-            if model.state.lockMode != .off {
-                Section {
-                    Picker(model.t(.lockSource), selection: $model.state.lockWallpaper) {
-                        Text(model.t(.sameAsDefault)).tag(UUID?.none)
-                        ForEach(model.state.wallpapers) { Text($0.name).tag(UUID?.some($0.id)) }
-                    }
-                    if let source {
-                        if model.state.lockMode == .still {
-                            FramePicker(wallpaper: source, seconds: $model.state.lockFrame).frame(maxWidth: 480)
-                        } else {
-                            WallpaperPreview(wallpaper: source, coordinate: model.coordinate)
-                                .aspectRatio(16.0 / 10, contentMode: .fit).frame(maxWidth: 480)
-                        }
-                    }
+        ScrollView {
+            VStack(spacing: 20) {
+                mock
+                HStack(spacing: 14) {
+                    modeCard(.off, "lock.slash", .lockOff, .lockOffHint)
+                    modeCard(.still, "photo", .lockStill, .lockStillHint)
+                    modeCard(.video, "play.circle", .lockVideo, .lockVideoHint)
                 }
                 .disabled(model.lockProgress != nil)
+                if model.state.lockMode != .off { options }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(model.t(.lockExplain))
+                    if model.state.lockMode == .video { Text(model.t(.lockVideoExplain)) }
+                }
+                .font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
             }
+            .frame(maxWidth: 760)
+            .padding(24)
+            .frame(maxWidth: .infinity)
+        }
+    }
 
-            Section {
-                if let progress = model.lockProgress {
-                    ProgressView(value: progress) { Text(model.t(.preparing)) }
-                } else {
-                    HStack {
-                        Button(model.t(.apply)) { Task { await model.applyLockScreen() } }
-                            .buttonStyle(.borderedProminent)
-                            .disabled(model.state.lockMode == .off || source == nil
-                                      || (model.state.lockMode == .video && (!LockScreenController.supportsVideo || source?.isWeb == true)))
-                        Button(model.t(.restoreSystem)) { Task { await model.restoreSystemWallpaper() } }
+    /// Roughly what the Lock Screen will look like.
+    private var mock: some View {
+        ZStack {
+            StarterPreview(starter: .night, isPlaying: false)
+            if model.state.lockMode != .off, let source {
+                if model.state.lockMode == .still {
+                    GeometryReader { proxy in
+                        FrameImage(wallpaper: source, seconds: model.state.lockFrame, cornerRadius: 0)
+                            .aspectRatio(contentMode: .fill)
+                            .frame(width: proxy.size.width, height: proxy.size.height).clipped()
                     }
-                    if model.lockApplied { Label(model.t(.lockApplied), systemImage: "checkmark.circle") }
+                } else {
+                    WallpaperPreview(wallpaper: source, decision: model.previewDecision, coordinate: model.coordinate)
                 }
             }
         }
-        .formStyle(.grouped)
+        .overlay(alignment: .top) {
+            TimelineView(.everyMinute) { timeline in
+                let locale = Locale(identifier: model.state.language.resolved().rawValue)
+                VStack(spacing: 0) {
+                    Text(timeline.date.formatted(.dateTime.weekday(.wide).month().day().locale(locale))).font(.headline)
+                    Text(timeline.date.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute().locale(locale)))
+                        .font(.system(size: 64, weight: .bold, design: .rounded))
+                }
+                .foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 8).padding(.top, 22)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            VStack(spacing: 6) {
+                Image(systemName: "person.crop.circle.fill").font(.system(size: 34))
+                Capsule().fill(.white.opacity(0.28)).frame(width: 120, height: 20)
+            }
+            .foregroundStyle(.white.opacity(0.9)).shadow(color: .black.opacity(0.3), radius: 6).padding(.bottom, 18)
+        }
+        .aspectRatio(16.0 / 10, contentMode: .fit)
+        .frame(maxHeight: 330)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.black.opacity(0.85), lineWidth: 6))
+        .shadow(color: .black.opacity(0.25), radius: 14, y: 6)
+        .accessibilityHidden(true)
+    }
+
+    private func modeCard(_ mode: LockScreenMode, _ symbol: String, _ title: L10n, _ hint: L10n) -> some View {
+        let isOn = model.state.lockMode == mode
+        return Button { model.state.lockMode = mode } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                Image(systemName: symbol).font(.title2)
+                    .foregroundStyle(isOn ? AnyShapeStyle(Brand.gradient) : AnyShapeStyle(.secondary))
+                Text(model.t(title)).font(.callout.weight(.semibold))
+                Text(model.t(hint)).font(.caption).foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
+            .card(cornerRadius: 14, highlighted: isOn)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private var options: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Picker(model.t(.lockSource), selection: $model.state.lockWallpaper) {
+                Text(model.t(.sameAsDefault)).tag(UUID?.none)
+                ForEach(model.state.wallpapers) { Text($0.name).tag(UUID?.some($0.id)) }
+            }
+            .disabled(model.lockProgress != nil)
+            if let source, model.state.lockMode == .still {
+                FramePicker(wallpaper: source, seconds: $model.state.lockFrame, showsImage: false).disabled(model.lockProgress != nil)
+            }
+            if model.state.lockMode == .video {
+                if !LockScreenController.supportsVideo { warning(.lockNeeds26) }
+                if source?.isWeb == true { warning(.webLockStillOnly) }
+            }
+            if let progress = model.lockProgress {
+                ProgressView(value: progress) { Text(model.t(.preparing)) }
+            } else {
+                HStack {
+                    Button(model.t(.apply)) { Task { await model.applyLockScreen() } }
+                        .buttonStyle(.borderedProminent).controlSize(.large).disabled(!canApply)
+                    Button(model.t(.restoreSystem)) { Task { await model.restoreSystemWallpaper() } }.controlSize(.large)
+                }
+                if model.lockApplied {
+                    Label(model.t(.lockApplied), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private func warning(_ text: L10n) -> some View {
+        Label(model.t(text), systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
     }
 }
 
@@ -462,7 +597,19 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section(model.t(.general)) {
+            Section {
+                HStack(spacing: 14) {
+                    Logo(size: 60)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("MotionWall").font(.system(size: 20, weight: .bold, design: .rounded))
+                        Text(model.t(.tagline)).foregroundStyle(.secondary)
+                        Text("\(model.t(.version)) \(version)").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Link(model.t(.sourceCode), destination: URL(string: "https://github.com/Yucheng0208/MotionWall")!)
+                }
+            }
+            Section {
                 Picker(model.t(.language), selection: $model.state.language) {
                     Text(model.t(.followSystem)).tag(AppLanguage.system)
                     ForEach(AppLanguage.concrete, id: \.self) { Text($0.nativeName).tag($0) }
@@ -477,8 +624,10 @@ struct SettingsView: View {
                 if model.loginNeedsApproval {
                     LabeledContent(model.t(.loginApproval)) { Button(model.t(.openLoginItems)) { model.launchAtLogin = true } }
                 }
+            } header: {
+                header(.general, "gearshape", .gray)
             }
-            Section(model.t(.powerSaving)) {
+            Section {
                 Toggle(model.t(.saveLowPower), isOn: $model.state.power.saveInLowPowerMode)
                 Toggle(model.t(.saveOnBattery), isOn: $model.state.power.saveOnBattery)
                 Toggle(thresholdTitle, isOn: $model.state.power.saveBelowThreshold)
@@ -487,14 +636,27 @@ struct SettingsView: View {
                                           set: { model.state.power.batteryThreshold = Int($0) }), in: 5...95, step: 5)
                 }
                 Toggle(model.t(.pauseCovered), isOn: $model.state.power.pauseWhenCovered)
+            } header: {
+                header(.powerSaving, "leaf", .green)
             }
-            Section(model.t(.location)) {
+            Section {
                 coordinateField(.latitude, value: $model.state.latitude, limit: 90)
                 coordinateField(.longitude, value: $model.state.longitude, limit: 180)
                 Text(model.t(.locationHint)).font(.caption).foregroundStyle(.secondary)
+            } header: {
+                header(.location, "sun.max", .orange)
             }
         }
         .formStyle(.grouped)
+    }
+
+    private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–" }
+
+    private func header(_ title: L10n, _ symbol: String, _ color: Color) -> some View {
+        HStack(spacing: 8) {
+            SymbolTile(symbol: symbol, color: color, size: 22)
+            Text(model.t(title)).font(.headline)
+        }
     }
 
     private var thresholdTitle: String { model.t(.saveBelow) + " \(model.state.power.batteryThreshold)%" }

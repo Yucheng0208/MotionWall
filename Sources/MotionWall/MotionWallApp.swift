@@ -42,7 +42,7 @@ enum MainWindow {
         window.toolbarStyle = .unified
         window.isReleasedWhenClosed = false
         window.isRestorable = false
-        window.setContentSize(CGSize(width: 1040, height: 680))
+        window.setContentSize(CGSize(width: 1120, height: 740))
         window.center()
         window.setFrameAutosaveName("MainWindow")
         return window
@@ -151,6 +151,9 @@ struct WindowGuard: NSViewRepresentable {
                     MainActor.assumeIsolated { self?.repairSoon() }
                 })
             }
+            tokens.append(center.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak window] _ in
+                MainActor.assumeIsolated { AppModel.shared.windowVisible = window?.occlusionState.contains(.visible) == true }
+            })
             tokens.append(center.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in
                 MainActor.assumeIsolated { _ = NSApplication.shared.setActivationPolicy(.accessory) }
             })

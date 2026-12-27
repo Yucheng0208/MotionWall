@@ -236,6 +236,33 @@ final class SystemWallpaperTests: XCTestCase {
         XCTAssertFalse(try system.repair(id: id, title: "A"))
     }
 
+    /// macOS 27: Apple's catalogue is read-only, so ours is a separate file.
+    func testSeparateCatalogue() throws {
+        let apple = dir.appendingPathComponent("apple.json")
+        try Data(manifest.utf8).write(to: apple)
+        let shared = system.manifest
+        system = SystemWallpaper(root: system.root, backups: system.backups, template: apple)
+        let original = try Data(contentsOf: system.selection)
+        let a = UUID().uuidString, b = UUID().uuidString
+        try system.check()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: system.manifest.path))
+        for id in [a, b] {
+            try Data([1]).write(to: system.video(id))
+            try system.install(id: id, title: "T")
+            XCTAssertTrue(system.isInstalled(id: id))
+            XCTAssertEqual((try loadManifest()["assets"] as? [Any])?.count, 2)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: system.video(a).path))
+        XCTAssertFalse(try system.repair(id: b, title: "T"))
+        try FileManager.default.removeItem(at: system.manifest)
+        XCTAssertTrue(try system.repair(id: b, title: "T"))
+        XCTAssertTrue(system.isInstalled(id: b))
+        try system.uninstall()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: system.manifest.path))
+        XCTAssertEqual(try Data(contentsOf: system.selection), original)
+        for file in [apple, shared] { XCTAssertEqual(try Data(contentsOf: file), Data(manifest.utf8)) }
+    }
+
     /// What macOS 26 writes while each display has its own wallpaper.
     func testPerDisplayWallpapersAreReplacedAndRestored() throws {
         var s = store()

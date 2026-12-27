@@ -43,6 +43,10 @@ final class AppModel: ObservableObject {
     @Published var paused = false { didSet { refreshDesktop() } }
     @Published var errorMessage: String?
     @Published private(set) var lockProgress: Double?
+    /// The built-in wallpaper being created, and how far along it is.
+    @Published private(set) var making: (starter: Starter, progress: Double)?
+    /// False while the main window is closed or fully covered, so its previews can stop.
+    @Published var windowVisible = false
     @Published private(set) var lockApplied = false
     @Published private(set) var screens = NSScreen.screens
 
@@ -136,6 +140,25 @@ final class AppModel: ObservableObject {
         if state.defaultWallpaper == nil { state.defaultWallpaper = wallpaper.id }
     }
 
+    func use(_ starter: Starter) async {
+        guard making == nil else { return }
+        making = (starter, 0)
+        defer { making = nil }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("MotionWall-" + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let screen = NSScreen.main?.pixelSize ?? CGSize(width: 2560, height: 1600)
+            let movie = try await VideoExporter.export(starter, size: Geometry.encodeSize(screen, longestSide: 2560),
+                                                       folder: folder, lengthened: false) { self.making = (starter, $0) }
+            let wallpaper = Wallpaper(name: t(starter.title), source: .media(try await Media.importFile(movie)))
+            append(wallpaper)
+            setEverywhere(wallpaper.id)
+        } catch {
+            errorMessage = t(.exportFailed) + "\n" + error.localizedDescription
+        }
+    }
+
     /// For files that are copied in: everything except web pages.
     func importFile(_ url: URL) async -> MediaFile? {
         if WebAddress.isPage(url) || !url.isFileURL {
@@ -172,6 +195,13 @@ final class AppModel: ObservableObject {
         next.perDisplay = [:]
         state = next
     }
+
+    /// What the main display shows.
+    var current: Wallpaper? {
+        state.wallpaper(forDisplay: (NSScreen.main ?? screens.first)?.stableID ?? "")
+    }
+
+    var previewDecision: PlaybackDecision { windowVisible && !paused ? .play : .pause }
 
     func isActive(_ id: UUID) -> Bool {
         screens.contains { state.wallpaper(forDisplay: $0.stableID)?.id == id }

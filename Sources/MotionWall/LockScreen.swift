@@ -14,15 +14,15 @@ final class LockScreenController {
     private let system = SystemWallpaper(
         root: FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Application Support/com.apple.wallpaper"),
-        backups: AppFolders.backups)
+        backups: AppFolders.backups,
+        template: AerialOverride.isNeeded ? AerialOverride.appleCatalogue : nil)
     private let defaults = UserDefaults.standard
     private let originalsKey = "originalDesktopPictures"
     private let videoKey = "lockVideoID"
     private let stillsKey = "lockStills"
 
-    /// macOS 27 reads its aerial catalogue from elsewhere, so our entry would be ignored there.
     static var supportsVideo: Bool {
-        ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 26
+        ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26
     }
 
     // MARK: Still
@@ -102,6 +102,7 @@ final class LockScreenController {
             try FileManager.default.moveItem(at: movie, to: video)
             try png.write(to: thumbnail)
             try system.install(id: id, title: wallpaper.name)
+            if AerialOverride.isNeeded { AerialOverride.install(system.manifest) }
         } catch {
             try? FileManager.default.removeItem(at: video)
             try? FileManager.default.removeItem(at: thumbnail)
@@ -116,6 +117,7 @@ final class LockScreenController {
 
     private func removeVideo() async throws {
         guard defaults.string(forKey: videoKey) != nil else { return }
+        if AerialOverride.isNeeded { AerialOverride.remove() }
         try system.uninstall()
         defaults.removeObject(forKey: videoKey)
         await restartWallpaperAgent()
@@ -159,6 +161,48 @@ extension Wallpaper {
     }
 }
 
+/// macOS 27 no longer reads the per-user aerial catalogue. Two settings of its aerial extension
+/// make it load one from a path instead. Undocumented, like the catalogue itself.
+enum AerialOverride {
+    static let isNeeded = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+    static let appleCatalogue = URL(fileURLWithPath:
+        "/System/Library/ExtensionKit/Extensions/WallpaperAerialsExtension.appex/Contents/Resources/entries.json")
+
+    private static let domain = "com.apple.wallpaper.aerial" as CFString
+    private static let keys = ["AerialManifestLocalPathOverride", "AerialManifestForceLocal"]
+    private static let savedKey = "previousAerialOverride"
+
+    static func install(_ catalogue: URL) {
+        let defaults = UserDefaults.standard
+        if defaults.object(forKey: savedKey) == nil {
+            var previous: [String: Any] = [:]
+            for key in keys { previous[key] = CFPreferencesCopyAppValue(key as CFString, domain) }
+            defaults.set(previous, forKey: savedKey)
+        }
+        set([keys[0]: catalogue.path, keys[1]: true])
+    }
+
+    static func remove() {
+        guard let previous = UserDefaults.standard.dictionary(forKey: savedKey) else { return }
+        set(previous)
+        UserDefaults.standard.removeObject(forKey: savedKey)
+    }
+
+    private static func set(_ values: [String: Any]) {
+        for key in keys { CFPreferencesSetAppValue(key as CFString, values[key] as CFPropertyList?, domain) }
+        CFPreferencesAppSynchronize(domain)
+    }
+}
+
+/// Something that can be drawn at any moment of a loop.
+protocol LoopSource: Sendable {
+    /// Seconds; 0 when nothing moves.
+    func duration() async -> Double
+    func draw(in context: CGContext, size: CGSize, at seconds: Double, pickHEICIndex: Bool) async
+}
+
+extension FrameRenderer: LoopSource {}
+
 /// Renders any wallpaper to a looping HEVC movie.
 enum VideoExporter {
     static let fps = 30
@@ -166,7 +210,7 @@ enum VideoExporter {
     /// Third-party tools report that short clips do not loop well as system aerials.
     static let minimumLength = 80.0
 
-    static func export(_ renderer: FrameRenderer, size: CGSize, folder: URL,
+    static func export(_ renderer: any LoopSource, size: CGSize, folder: URL, lengthened: Bool = true,
                        progress: @escaping @MainActor (Double) -> Void) async throws -> URL {
         let duration = await renderer.duration()
         let seconds = duration > 0 ? min(duration, longestClip) : 5
@@ -231,10 +275,10 @@ enum VideoExporter {
         writer.endSession(atSourceTime: CMTime(value: CMTimeValue(frameCount), timescale: CMTimeScale(fps)))
         await writer.finishWriting()
         guard writer.status == .completed else { throw writer.error ?? LockScreenError.exportFailed }
-        return try await lengthen(clip, folder: folder)
+        return lengthened ? try await lengthen(clip, folder: folder) : clip
     }
 
-    private static func fill(_ buffer: CVPixelBuffer, size: CGSize, renderer: FrameRenderer, seconds: Double) async throws {
+    private static func fill(_ buffer: CVPixelBuffer, size: CGSize, renderer: any LoopSource, seconds: Double) async throws {
         CVPixelBufferLockBaseAddress(buffer, [])
         defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
         guard let context = CGContext(

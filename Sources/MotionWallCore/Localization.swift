@@ -29,7 +29,7 @@ public enum AppLanguage: String, Codable, CaseIterable, Sendable {
 public enum L10n: String, CaseIterable, Sendable {
     case library, collage, displays, lockScreen, settings
     case add, delete, cancel, apply, open, quit, error, done, edit, rename, save
-    case emptyLibrary, emptyLibraryHint, dropHint, collagePrefix
+    case dropHint, collagePrefix
     case useOnAll, active, scaling, fill, fit, stretch, center
     case powerSaving, powerStill, currentFrame, chosenFrame, customPhoto, choosePhoto, frame, powerStillHint
     case saveLowPower, saveOnBattery, saveBelow, pauseCovered
@@ -42,6 +42,11 @@ public enum L10n: String, CaseIterable, Sendable {
     case location, latitude, longitude, locationHint
     case addWeb, webAddress, webHint, chooseHTML, invalidAddress, pageAppearance, webLockStillOnly, webNoCollage
     case toggleSidebar
+    case all, kindVideo, kindGIF, kindHEIC, kindPhoto, kindWeb, heroTitle, heroHint
+    case chooseFile, fileCardHint, webCardHint, collageCardHint, starters, startersHint, aurora, ocean
+    case night, pastel, making, nowPlaying, pausedState, noWallpaper, search, noResults
+    case details, close, displaysHint, allDisplays, lockOffHint, lockStillHint, lockVideoHint, emptyCollage
+    case tagline, version, sourceCode
     case loginHint, loginApproval, openLoginItems
     case pauseAll, resumeAll, unsupportedFile, exportFailed, resetInvalidState
 
@@ -67,8 +72,6 @@ public enum L10n: String, CaseIterable, Sendable {
         .edit: ("編輯", "Edit"),
         .rename: ("名稱", "Name"),
         .save: ("儲存", "Save"),
-        .emptyLibrary: ("還沒有桌布", "No wallpapers yet"),
-        .emptyLibraryHint: ("加入影片、GIF、HEIC 或圖片，也可以直接拖曳進來。", "Add a video, GIF, HEIC or image, or drop files here."),
         .dropHint: ("放開以加入", "Drop to add"),
         .collagePrefix: ("拼貼", "Collage"),
         .useOnAll: ("設為桌布", "Set as Wallpaper"),
@@ -114,7 +117,7 @@ public enum L10n: String, CaseIterable, Sendable {
         .lockVideo: ("動態影片（實驗性）", "Animated (experimental)"),
         .lockExplain: ("macOS 的鎖定畫面會沿用系統桌布。MotionWall 執行時桌面由它自己顯示，所以兩邊可以不同；結束 MotionWall 後，桌面會顯示這張圖。", "The Lock Screen uses the system wallpaper. While MotionWall runs it draws the desktop itself, so the two can differ. After you quit, the desktop shows this picture."),
         .lockVideoExplain: ("會把內容轉成 HEVC 影片並登錄為系統的 Aerial 桌布。Apple 沒有公開這個機制，macOS 更新後可能失效。變更前會先備份，並可隨時還原。", "Converts the wallpaper to an HEVC video and registers it as a system Aerial. Apple does not document this, so a macOS update may break it. Your settings are backed up first and can be restored at any time."),
-        .lockNeeds26: ("動態鎖定畫面目前只支援 macOS 26。", "The animated Lock Screen currently works on macOS 26 only."),
+        .lockNeeds26: ("動態鎖定畫面需要 macOS 26 以上。", "The animated Lock Screen needs macOS 26 or later."),
         .lockSource: ("來源桌布", "Wallpaper"),
         .preparing: ("正在轉檔…", "Converting…"),
         .lockApplied: ("已套用。按 Control-Command-Q 鎖定螢幕即可查看。", "Applied. Press Control-Command-Q to lock and see it."),
@@ -142,6 +145,41 @@ public enum L10n: String, CaseIterable, Sendable {
         .webLockStillOnly: ("網頁只能用於靜態鎖定畫面。", "Web pages can only be used for a still Lock Screen."),
         .webNoCollage: ("網頁不能放進拼貼：", "Web pages cannot be placed in a collage: "),
         .toggleSidebar: ("顯示或隱藏側邊欄", "Show or Hide Sidebar"),
+        .all: ("全部", "All"),
+        .kindVideo: ("影片", "Video"),
+        .kindGIF: ("GIF", "GIF"),
+        .kindHEIC: ("動態 HEIC", "Dynamic HEIC"),
+        .kindPhoto: ("圖片", "Photo"),
+        .kindWeb: ("網頁", "Web"),
+        .heroTitle: ("讓桌面動起來", "Bring your desktop to life"),
+        .heroHint: ("把影片、GIF、HEIC 或圖片拖進來，或從下面開始。", "Drop in a video, GIF, HEIC or image, or start below."),
+        .chooseFile: ("選擇檔案", "Choose Files"),
+        .fileCardHint: ("影片、GIF、HEIC、圖片", "Video, GIF, HEIC, image"),
+        .webCardHint: ("把網頁變成桌布", "Turn a page into a wallpaper"),
+        .collageCardHint: ("自由拼貼多個素材", "Combine several items freely"),
+        .starters: ("內建動態桌布", "Built-in Wallpapers"),
+        .startersHint: ("點一下，就會在這台 Mac 上產生並套用。", "Click one to create it on this Mac and use it."),
+        .aurora: ("極光", "Aurora"),
+        .ocean: ("海浪", "Ocean"),
+        .night: ("星夜", "Night Sky"),
+        .pastel: ("柔彩", "Pastel"),
+        .making: ("產生中…", "Creating…"),
+        .nowPlaying: ("正在播放", "Now Playing"),
+        .pausedState: ("已暫停", "Paused"),
+        .noWallpaper: ("尚未設定桌布", "No wallpaper set"),
+        .search: ("搜尋桌布", "Search wallpapers"),
+        .noResults: ("找不到符合的桌布", "No matching wallpapers"),
+        .details: ("詳細設定", "Details"),
+        .close: ("關閉", "Close"),
+        .displaysHint: ("選一個螢幕，再挑它要顯示的桌布。", "Select a display, then pick its wallpaper."),
+        .allDisplays: ("所有螢幕（預設）", "All displays (default)"),
+        .lockOffHint: ("保留系統目前的鎖定畫面", "Keep the current Lock Screen"),
+        .lockStillHint: ("用桌布的任一 Frame", "Use any frame of a wallpaper"),
+        .lockVideoHint: ("鎖定時播放影片", "Play a video while locked"),
+        .emptyCollage: ("加入素材，開始拼貼", "Add media to start your collage"),
+        .tagline: ("macOS 動態桌布", "Dynamic wallpapers for macOS"),
+        .version: ("版本", "Version"),
+        .sourceCode: ("原始碼", "Source Code"),
         .loginHint: ("登入後會在背景自動套用桌布，不會開啟視窗。", "Wallpapers are applied in the background when you log in. No window opens."),
         .loginApproval: ("macOS 需要你先允許 MotionWall 在登入時開啟。", "macOS needs you to allow MotionWall to open at login."),
         .openLoginItems: ("開啟登入項目設定", "Open Login Items Settings"),

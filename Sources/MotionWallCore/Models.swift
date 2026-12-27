@@ -138,7 +138,7 @@ public enum LockScreenMode: String, Codable, CaseIterable, Sendable {
     /// MotionWall leaves the system wallpaper alone.
     case off
     case still
-    /// Animated; needs macOS 26.
+    /// Animated; needs macOS 26 or later.
     case video
 }
 

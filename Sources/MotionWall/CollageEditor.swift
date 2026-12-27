@@ -53,13 +53,26 @@ struct CollageEditor: View {
 
     private func canvas(_ size: CGSize) -> some View {
         ZStack(alignment: .topLeading) {
-            WallpaperPreview(wallpaper: model.draft, coordinate: model.coordinate)
+            WallpaperPreview(wallpaper: model.draft, decision: model.previewDecision, coordinate: model.coordinate)
+            if collage.cells.isEmpty {
+                ZStack {
+                    LinearGradient(colors: [Brand.violet.opacity(0.35), Brand.pink.opacity(0.25)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    VStack(spacing: 14) {
+                        Image(systemName: "rectangle.3.group").font(.system(size: 44, weight: .light))
+                        Text(model.t(.emptyCollage)).font(.title3.weight(.semibold))
+                        Button(model.t(.addMedia), action: chooseMedia).buttonStyle(.borderedProminent).controlSize(.large)
+                    }
+                    .foregroundStyle(.white)
+                }
+                .zIndex(1)
+            }
             Color.clear.contentShape(Rectangle()).onTapGesture { selection = nil }
             ForEach(collage.cells) { handle($0, in: size) }
         }
         .frame(width: size.width, height: size.height)
         .coordinateSpace(name: "canvas")
-        .clipped()
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .shadow(color: .black.opacity(0.25), radius: 12, y: 5)
         .dropDestination(for: URL.self) { urls, _ in
             Task { await addMedia(urls) }
             return true
@@ -122,10 +135,7 @@ struct CollageEditor: View {
         Form {
             Section {
                 TextField(model.t(.rename), text: $model.draft.name)
-                Button(model.t(.addMedia)) {
-                    let urls = model.chooseFiles()
-                    Task { await addMedia(urls) }
-                }
+                Button(model.t(.addMedia), action: chooseMedia)
                 Menu(model.t(.templates)) {
                     let count = collage.cells.count
                     Button(model.t(.autoGrid)) { arrange(Geometry.autoRows(count: count, aspect: aspect)) }
@@ -186,6 +196,11 @@ struct CollageEditor: View {
             next.cells[index].rotation = 0
         }
         collage = next
+    }
+
+    private func chooseMedia() {
+        let urls = model.chooseFiles()
+        Task { await addMedia(urls) }
     }
 
     private func addMedia(_ urls: [URL]) async {

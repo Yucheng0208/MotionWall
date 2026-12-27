@@ -8,7 +8,7 @@ public enum SystemWallpaperError: Error, Equatable {
     case changedDuringEdit
 }
 
-/// Edits macOS 26's per-user wallpaper files so a custom video becomes a system aerial, which
+/// Edits the per-user wallpaper files so a custom video becomes a system aerial, which
 /// macOS then plays on the Lock Screen. Apple does not document these formats, so every edit
 /// is limited to our own keys, backed up first, and refused when the layout is unfamiliar.
 public struct SystemWallpaper {
@@ -19,12 +19,19 @@ public struct SystemWallpaper {
     public let root: URL
     public let backups: URL
 
-    public init(root: URL, backups: URL) {
+    /// macOS 27: Apple's catalogue, which can only be read. Ours is then a separate, extended
+    /// copy that the caller points macOS to. Nil on macOS 26, where the shared file is edited.
+    public let template: URL?
+
+    public init(root: URL, backups: URL, template: URL? = nil) {
         self.root = root
         self.backups = backups
+        self.template = template
     }
 
-    public var manifest: URL { root.appendingPathComponent("aerials/manifest/entries.json") }
+    public var manifest: URL {
+        root.appendingPathComponent(template == nil ? "aerials/manifest/entries.json" : "aerials/motionwall/entries.json")
+    }
     public var selection: URL { root.appendingPathComponent("Store/Index.plist") }
     public func video(_ id: String) -> URL { root.appendingPathComponent("aerials/videos/\(id).mov") }
     public func thumbnail(_ id: String) -> URL { root.appendingPathComponent("aerials/thumbnails/\(id).png") }
@@ -32,30 +39,41 @@ public struct SystemWallpaper {
 
     /// Throws unless both files exist in the layout we know. Call before the slow video export.
     public func check() throws {
-        _ = try addingAsset(id: UUID().uuidString, title: "", to: read(manifest))
+        _ = try addingAsset(id: UUID().uuidString, title: "", to: read(template ?? manifest))
         _ = try selecting(id: UUID().uuidString, now: Date(), in: read(selection))
     }
 
     /// Registers a video already placed at `video(id)` and selects it. Replaces any earlier one.
     public func install(id: String, title: String, now: Date = Date()) throws {
-        let oldManifest = try read(manifest)
+        let oldManifest = try read(template ?? manifest)
         let oldSelection = try read(selection)
         let newManifest = try addingAsset(id: id, title: title, to: oldManifest)
         let newSelection = try selecting(id: id, now: now, in: oldSelection)
-        let previous = try ownAssetIDs(in: oldManifest)
+        let ownCopy = template == nil ? oldManifest : try? read(manifest)
+        let previous = try ownCopy.map(ownAssetIDs) ?? []
 
         try FileManager.default.createDirectory(at: backups, withIntermediateDirectories: true)
-        try oldManifest.write(to: backups.appendingPathComponent("entries-latest.json"), options: .atomic)
+        if template == nil {
+            try oldManifest.write(to: backups.appendingPathComponent("entries-latest.json"), options: .atomic)
+        }
         // Keep the user's own selection, not one that already points at an earlier video of ours.
         if !FileManager.default.fileExists(atPath: savedSelection.path) {
             try oldSelection.write(to: savedSelection, options: .atomic)
         }
 
-        try replace(manifest, old: oldManifest, new: newManifest)
+        if template == nil {
+            try replace(manifest, old: oldManifest, new: newManifest)
+        } else {
+            try writeOwnCopy(newManifest)
+        }
         do {
             try replace(selection, old: oldSelection, new: newSelection)
         } catch {
-            try? oldManifest.write(to: manifest, options: .atomic)
+            if let ownCopy {
+                try? ownCopy.write(to: manifest, options: .atomic)
+            } else {
+                try? FileManager.default.removeItem(at: manifest)
+            }
             throw error
         }
         for old in previous where old != id { deleteFiles(old) }
@@ -69,6 +87,11 @@ public struct SystemWallpaper {
         }
         guard let data = try? read(manifest) else { return }
         let ids = try ownAssetIDs(in: data)
+        if template != nil {
+            try FileManager.default.removeItem(at: manifest)
+            ids.forEach(deleteFiles)
+            return
+        }
         try replace(manifest, old: data, new: removingOwnEntries(from: data))
         ids.forEach(deleteFiles)
     }
@@ -79,6 +102,13 @@ public struct SystemWallpaper {
         guard FileManager.default.fileExists(atPath: video(id).path),
               let all = try plist(read(selection))["AllSpacesAndDisplays"] as? [String: Any],
               Self.assetID(in: all) == id else { return false }
+        if let template {
+            // Follows Apple's own changes to the catalogue after a macOS update.
+            let new = try addingAsset(id: id, title: title, to: read(template))
+            guard (try? read(manifest)) != new else { return false }
+            try writeOwnCopy(new)
+            return true
+        }
         let old = try read(manifest)
         guard try !ownAssetIDs(in: old).contains(id) else { return false }
         try replace(manifest, old: old, new: addingAsset(id: id, title: title, to: old))
@@ -207,6 +237,11 @@ public struct SystemWallpaper {
     private func replace(_ url: URL, old: Data, new: Data) throws {
         guard try read(url) == old else { throw SystemWallpaperError.changedDuringEdit }
         try new.write(to: url, options: .atomic)
+    }
+
+    private func writeOwnCopy(_ data: Data) throws {
+        try FileManager.default.createDirectory(at: manifest.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: manifest, options: .atomic)
     }
 
     private func deleteFiles(_ id: String) {
