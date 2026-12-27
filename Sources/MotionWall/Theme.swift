@@ -110,6 +110,50 @@ extension View {
     }
 }
 
+/// A collage template drawn as coloured blocks.
+struct TemplateCard: View {
+    @EnvironmentObject private var model: AppModel
+    let template: CollageTemplate
+    let run: () -> Void
+    @State private var hovering = false
+
+    private static let colors: [(Color, Color)] = [
+        (.purple, .indigo), (.pink, .orange), (.cyan, .blue), (.mint, .teal), (.yellow, .orange),
+    ]
+
+    var body: some View {
+        Button(action: run) {
+            VStack(spacing: 0) {
+                GeometryReader { proxy in
+                    ZStack {
+                        Color(.sRGB, red: template.background.red, green: template.background.green, blue: template.background.blue)
+                        ForEach(Array(template.slots.enumerated()), id: \.offset) { index, slot in
+                            let rect = Geometry.rect(slot.frame, in: proxy.size)
+                            let pair = Self.colors[index % Self.colors.count]
+                            RoundedRectangle(cornerRadius: min(rect.width, rect.height) * slot.cornerRadius, style: .continuous)
+                                .fill(LinearGradient(colors: [pair.0, pair.1], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                .frame(width: rect.width, height: rect.height)
+                                .shadow(color: .black.opacity(0.2), radius: 2, y: 1)
+                                .rotationEffect(.degrees(slot.rotation))
+                                .position(x: rect.midX, y: rect.midY)
+                        }
+                    }
+                }
+                .aspectRatio(16.0 / 10, contentMode: .fit)
+                .clipped()
+                Text(model.t(template.title)).font(.caption.weight(.semibold)).lineLimit(1)
+                    .padding(.horizontal, 8).padding(.vertical, 7)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .card(cornerRadius: 14)
+            .hoverLift(hovering)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+    }
+}
+
 /// A built-in wallpaper in motion. Small frames are drawn off the main thread and scaled up, so a
 /// slow Mac shows fewer frames instead of blocking the app.
 struct StarterPreview: View {

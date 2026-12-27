@@ -40,6 +40,7 @@ struct LibraryView: View {
                         }
                     }
                     StarterRow()
+                    TemplateRow()
                 }
                 .padding(24)
             }
@@ -262,6 +263,24 @@ private struct StarterRow: View {
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 140, maximum: 300), spacing: 14)], spacing: 14) {
                 ForEach(Starter.allCases) { StarterCard(starter: $0) }
+            }
+        }
+    }
+}
+
+private struct TemplateRow: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(model.t(.templateTitle)).font(.title3.weight(.bold))
+                Text(model.t(.templateHint)).font(.callout).foregroundStyle(.secondary)
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140, maximum: 300), spacing: 14)], spacing: 14) {
+                ForEach(CollageTemplate.allCases) { template in
+                    TemplateCard(template: template) { model.startCollage(from: template) }
+                }
             }
         }
     }

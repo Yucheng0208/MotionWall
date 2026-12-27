@@ -33,7 +33,11 @@ struct CollageEditor: View {
                 GeometryReader { proxy in
                     let size = Geometry.contentRect(content: CGSize(width: aspect * 100, height: 100),
                                                     container: proxy.size, scaling: .fit).size
-                    canvas(size).position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+                    if collage.cells.isEmpty && model.slots.isEmpty {
+                        picker.frame(width: proxy.size.width, height: proxy.size.height)
+                    } else {
+                        canvas(size).position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+                    }
                 }
                 Text(model.t(.collageHint)).font(.caption).foregroundStyle(.secondary)
             }
@@ -49,24 +53,36 @@ struct CollageEditor: View {
         }
     }
 
+    /// Shown for a new collage: start from a template or from nothing.
+    private var picker: some View {
+        ScrollView {
+            VStack(spacing: 18) {
+                VStack(spacing: 4) {
+                    Text(model.t(.templateTitle)).font(.title2.weight(.bold))
+                    Text(model.t(.templateHint)).foregroundStyle(.secondary)
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120, maximum: 220), spacing: 14)], spacing: 14) {
+                    ForEach(CollageTemplate.allCases) { template in
+                        TemplateCard(template: template) { model.startCollage(from: template) }
+                    }
+                }
+                Button { chooseMedia() } label: { Label(model.t(.emptyCollage), systemImage: "plus") }.controlSize(.large)
+            }
+            .padding(8)
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            Task { await addMedia(urls) }
+            return true
+        }
+    }
+
     // MARK: Canvas
 
     private func canvas(_ size: CGSize) -> some View {
         ZStack(alignment: .topLeading) {
             WallpaperPreview(wallpaper: model.draft, decision: model.previewDecision, coordinate: model.coordinate)
-            if collage.cells.isEmpty {
-                ZStack {
-                    LinearGradient(colors: [Brand.violet.opacity(0.35), Brand.pink.opacity(0.25)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    VStack(spacing: 14) {
-                        Image(systemName: "rectangle.3.group").font(.system(size: 44, weight: .light))
-                        Text(model.t(.emptyCollage)).font(.title3.weight(.semibold))
-                        Button(model.t(.addMedia), action: chooseMedia).buttonStyle(.borderedProminent).controlSize(.large)
-                    }
-                    .foregroundStyle(.white)
-                }
-                .zIndex(1)
-            }
             Color.clear.contentShape(Rectangle()).onTapGesture { selection = nil }
+            ForEach(model.slots) { place($0, in: size) }
             ForEach(collage.cells) { handle($0, in: size) }
         }
         .frame(width: size.width, height: size.height)
@@ -77,6 +93,33 @@ struct CollageEditor: View {
             Task { await addMedia(urls) }
             return true
         }
+    }
+
+    /// An empty template place: click it to choose a file, or drop one on it.
+    private func place(_ slot: TemplateSlot, in size: CGSize) -> some View {
+        let rect = Geometry.rect(slot.frame, in: size)
+        let shape = RoundedRectangle(cornerRadius: min(rect.width, rect.height) * slot.cornerRadius, style: .continuous)
+        return Button { chooseMedia(for: slot.id) } label: {
+            shape.fill(Brand.violet.opacity(0.30))
+                .overlay(shape.strokeBorder(.white.opacity(0.8), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
+                .overlay {
+                    VStack(spacing: 5) {
+                        Image(systemName: "plus.circle.fill").font(.title2)
+                        if rect.width > 90, rect.height > 60 { Text(model.t(.fillSlot)).font(.caption.weight(.semibold)) }
+                    }
+                    .foregroundStyle(.white).shadow(color: .black.opacity(0.4), radius: 3)
+                }
+                .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(model.t(.fillSlot))
+        .frame(width: rect.width, height: rect.height)
+        .dropDestination(for: URL.self) { urls, _ in
+            Task { await addMedia(urls, startingAt: slot.id) }
+            return true
+        }
+        .rotationEffect(.degrees(slot.rotation))
+        .position(x: rect.midX, y: rect.midY)
     }
 
     private func handle(_ cell: CollageCell, in size: CGSize) -> some View {
@@ -135,9 +178,13 @@ struct CollageEditor: View {
         Form {
             Section {
                 TextField(model.t(.rename), text: $model.draft.name)
-                Button(model.t(.addMedia), action: chooseMedia)
+                Button(model.t(.addMedia)) { chooseMedia() }
                 Menu(model.t(.templates)) {
                     let count = collage.cells.count
+                    ForEach(CollageTemplate.allCases) { template in
+                        Button(model.t(template.title)) { model.use(template) }
+                    }
+                    Divider()
                     Button(model.t(.autoGrid)) { arrange(Geometry.autoRows(count: count, aspect: aspect)) }
                     Button(model.t(.spaced)) { arrange(Geometry.autoRows(count: count, aspect: aspect), gap: 0.02) }
                     Button(model.t(.sideBySide)) { arrange([count]) }
@@ -198,16 +245,22 @@ struct CollageEditor: View {
         collage = next
     }
 
-    private func chooseMedia() {
+    private func chooseMedia(for slot: UUID? = nil) {
         let urls = model.chooseFiles()
-        Task { await addMedia(urls) }
+        Task { await addMedia(urls, startingAt: slot) }
     }
 
-    private func addMedia(_ urls: [URL]) async {
+    private func addMedia(_ urls: [URL], startingAt slot: UUID? = nil) async {
         let draftID = model.draft.id
+        var slot = slot
         for url in urls {
             // The user may have opened another collage while a large file was being read.
             guard let file = await model.importFile(url), model.draft.id == draftID else { continue }
+            if let filled = model.fill(slot, with: file) {
+                selection = filled
+                slot = nil
+                continue
+            }
             let offset = Double(collage.cells.count % 6) * 0.06
             let cell = CollageCell(media: file, frame: Geometry.clamp(UnitRect(x: 0.05 + offset, y: 0.05 + offset, width: 0.45, height: 0.45)))
             collage.cells.append(cell)

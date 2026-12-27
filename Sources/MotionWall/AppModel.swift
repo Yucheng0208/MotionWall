@@ -40,6 +40,9 @@ final class AppModel: ObservableObject {
     }
     @Published var section: Pane = .library
     @Published var draft = Wallpaper(name: "", source: .collage(Collage()))
+    /// Template places of `draft` that have no file yet, and the template's full layer order.
+    @Published private(set) var slots: [TemplateSlot] = []
+    private var slotOrder: [UUID] = []
     @Published var paused = false { didSet { refreshDesktop() } }
     @Published var errorMessage: String?
     @Published private(set) var lockProgress: Double?
@@ -211,11 +214,47 @@ final class AppModel: ObservableObject {
 
     func newCollage() {
         draft = Wallpaper(name: "\(t(.collagePrefix)) \(state.wallpapers.count + 1)", source: .collage(Collage()))
+        (slots, slotOrder) = ([], [])
         section = .collage
+    }
+
+    func startCollage(from template: CollageTemplate) {
+        newCollage()
+        draft.name = t(template.title)
+        use(template)
+    }
+
+    /// Moves the draft's files into the template in order; files beyond its places stay as they are.
+    func use(_ template: CollageTemplate) {
+        guard case .collage(var collage) = draft.source else { return }
+        let places = template.slots
+        var cells = zip(places, collage.cells).map { slot, cell in
+            var cell = cell
+            (cell.id, cell.frame, cell.rotation, cell.cornerRadius) = (slot.id, slot.frame, slot.rotation, slot.cornerRadius)
+            return cell
+        }
+        slots = Array(places.dropFirst(cells.count))
+        slotOrder = places.map(\.id)
+        cells += collage.cells.dropFirst(places.count)
+        collage.cells = cells
+        collage.background = template.background
+        draft.source = .collage(collage)
+    }
+
+    /// Fills the given template place, or the next empty one. Returns the new cell, or nil when none is left.
+    func fill(_ slot: UUID? = nil, with file: MediaFile) -> UUID? {
+        guard case .collage(var collage) = draft.source,
+              let index = slots.firstIndex(where: { $0.id == slot }) ?? slots.indices.first else { return nil }
+        let place = slots.remove(at: index)
+        collage.cells.insert(place.cell(with: file),
+                             at: CollageTemplate.insertionIndex(of: place.id, order: slotOrder, in: collage.cells))
+        draft.source = .collage(collage)
+        return place.id
     }
 
     func edit(_ wallpaper: Wallpaper) {
         draft = wallpaper
+        (slots, slotOrder) = ([], [])
         section = .collage
     }
 

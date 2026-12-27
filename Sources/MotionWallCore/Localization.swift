@@ -42,6 +42,7 @@ public enum L10n: String, CaseIterable, Sendable {
     case location, latitude, longitude, locationHint
     case addWeb, webAddress, webHint, chooseHTML, invalidAddress, pageAppearance, webLockStillOnly, webNoCollage
     case toggleSidebar
+    case templateTitle, templateHint, templateSplit, templateTrio, templateGrid, templateWall, templateCinema, templateSpotlight, fillSlot
     case all, kindVideo, kindGIF, kindHEIC, kindPhoto, kindWeb, heroTitle, heroHint
     case chooseFile, fileCardHint, webCardHint, collageCardHint, starters, startersHint, aurora, ocean
     case night, pastel, making, nowPlaying, pausedState, noWallpaper, search, noResults
@@ -180,6 +181,15 @@ public enum L10n: String, CaseIterable, Sendable {
         .tagline: ("macOS 動態桌布", "Dynamic wallpapers for macOS"),
         .version: ("版本", "Version"),
         .sourceCode: ("原始碼", "Source Code"),
+        .templateTitle: ("拼貼模板", "Collage Templates"),
+        .templateHint: ("選一個模板，再放進自己的影片或圖片。", "Pick one, then add your own videos or pictures."),
+        .templateSplit: ("雙拼", "Split"),
+        .templateTrio: ("主圖三格", "Trio"),
+        .templateGrid: ("四格", "Grid"),
+        .templateWall: ("照片牆", "Photo Wall"),
+        .templateCinema: ("電影橫幅", "Cinema Strips"),
+        .templateSpotlight: ("子母畫面", "Picture in Picture"),
+        .fillSlot: ("加入素材", "Add media"),
         .loginHint: ("登入後會在背景自動套用桌布，不會開啟視窗。", "Wallpapers are applied in the background when you log in. No window opens."),
         .loginApproval: ("macOS 需要你先允許 MotionWall 在登入時開啟。", "macOS needs you to allow MotionWall to open at login."),
         .openLoginItems: ("開啟登入項目設定", "Open Login Items Settings"),

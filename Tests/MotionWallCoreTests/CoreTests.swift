@@ -136,6 +136,28 @@ final class CoreTests: XCTestCase {
                        MediaFile(kind: .image, fileName: "p.jpg"))
     }
 
+    func testTemplates() {
+        for template in CollageTemplate.allCases {
+            XCTAssertGreaterThan(template.slots.count, 1)
+            for slot in template.slots { // Nothing may start outside the canvas or too small to grab.
+                let clamped = Geometry.clamp(slot.frame)
+                XCTAssertEqual(slot.frame.x, clamped.x, accuracy: 1e-9)
+                XCTAssertEqual(slot.frame.y, clamped.y, accuracy: 1e-9)
+                XCTAssertEqual(slot.frame.width, clamped.width, accuracy: 1e-9)
+                XCTAssertEqual(slot.frame.height, clamped.height, accuracy: 1e-9)
+            }
+            // Filled back to front or front to back, the layers end up the same.
+            let slots = template.slots, media = MediaFile(kind: .image, fileName: "a")
+            for sequence in [slots, slots.reversed()] {
+                var cells: [CollageCell] = []
+                for slot in sequence {
+                    cells.insert(slot.cell(with: media), at: CollageTemplate.insertionIndex(of: slot.id, order: slots.map(\.id), in: cells))
+                }
+                XCTAssertEqual(cells.map(\.id), slots.map(\.id))
+            }
+        }
+    }
+
     func testEveryStringIsTranslated() {
         for key in L10n.allCases {
             XCTAssertNotNil(L10n.table[key], key.rawValue)
