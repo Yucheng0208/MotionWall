@@ -8,52 +8,73 @@ struct MotionWallApp: App {
     @ObservedObject private var model = AppModel.shared
 
     var body: some Scene {
-        Window("MotionWall", id: "main") {
-            RootView()
-                .environmentObject(model)
-                .background(WindowGuard(language: model.state.language))
-        }
-        .defaultSize(width: 1040, height: 680)
-        .windowResizability(.contentMinSize)
-
-        MenuBarExtra {
+        MenuBarExtra("MotionWall", systemImage: "play.rectangle.on.rectangle") {
             MenuContent().environmentObject(model)
-        } label: {
-            MenuBarLabel()
         }
     }
 }
 
-/// Opens the main window from anywhere. SwiftUI may skip it at launch (for example when it was
-/// closed before the last quit) and hands out `openWindow` only inside a view.
+/// The main window, created here rather than by a SwiftUI `Window` scene: SwiftUI may leave that
+/// one closed at launch, and can only reopen it from a view that is already on screen.
 @MainActor
 enum MainWindow {
-    static var openScene: (() -> Void)?
-
-    static var current: NSWindow? {
-        NSApplication.shared.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }
-    }
+    private(set) static var window: NSWindow?
 
     static func show() {
         let app = NSApplication.shared
         app.setActivationPolicy(.regular)
-        openScene?()
-        if let window = current {
-            if window.isMiniaturized { window.deminiaturize(nil) }
-            window.makeKeyAndOrderFront(nil)
-        }
+        let window = window ?? make()
+        self.window = window
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        // Also when macOS does not let the app take focus from the one in front.
+        window.orderFrontRegardless()
         app.activate(ignoringOtherApps: true)
+    }
+
+    private static func make() -> NSWindow {
+        let host = NSHostingController(rootView: MainContent().environmentObject(AppModel.shared))
+        host.sizingOptions = [.minSize]
+        host.sceneBridgingOptions = [.all]
+        let window = NSWindow(contentViewController: host)
+        window.identifier = NSUserInterfaceItemIdentifier("main")
+        window.title = "MotionWall"
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        window.toolbarStyle = .unified
+        window.isReleasedWhenClosed = false
+        window.isRestorable = false
+        window.setContentSize(CGSize(width: 1040, height: 680))
+        window.center()
+        window.setFrameAutosaveName("MainWindow")
+        return window
     }
 }
 
-/// Always present, so it is where `openWindow` is picked up.
-private struct MenuBarLabel: View {
-    @Environment(\.openWindow) private var openWindow
+private struct MainContent: View {
+    @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        Image(systemName: "play.rectangle.on.rectangle")
-            .accessibilityLabel("MotionWall")
-            .onAppear { MainWindow.openScene = { openWindow(id: "main") } }
+        RootView().background(WindowGuard(language: model.state.language))
+    }
+}
+
+/// Written at every launch, so a missing window can be explained without a debugger.
+@MainActor
+enum LaunchLog {
+    static func write() {
+        let app = NSApplication.shared
+        var lines = ["macOS \(ProcessInfo.processInfo.operatingSystemVersionString)",
+                     "policy \(app.activationPolicy().rawValue) active \(app.isActive) hidden \(app.isHidden)"]
+        lines += NSScreen.screens.map { "screen \($0.frame) visible \($0.visibleFrame)" }
+        if let window = MainWindow.window {
+            lines.append("window \(window.frame) visible \(window.isVisible) on this space \(window.isOnActiveSpace) "
+                         + "unobscured \(window.occlusionState.contains(.visible)) alpha \(window.alphaValue)")
+        } else {
+            lines.append("window not created (opened at login)")
+        }
+        let logs = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0].appendingPathComponent("Logs")
+        try? lines.joined(separator: "\n").appending("\n")
+            .write(to: logs.appendingPathComponent("MotionWall.log"), atomically: true, encoding: .utf8)
     }
 }
 
@@ -64,14 +85,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
         MainActor.assumeIsolated {
             AppModel.shared.start()
-            guard atLogin else {
-                // After SwiftUI has finished setting up its scenes.
-                DispatchQueue.main.async { MainWindow.show() }
-                return
+            if atLogin {
+                // Apply the wallpapers without opening the main window.
+                NSApplication.shared.setActivationPolicy(.accessory)
+            } else {
+                MainWindow.show()
             }
-            // Apply the wallpapers without opening the main window.
-            NSApplication.shared.setActivationPolicy(.accessory)
-            MainWindow.current?.close()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { LaunchLog.write() }
         }
     }
     /// Opening the app again (Finder, Dock, Spotlight) while it runs in the background.

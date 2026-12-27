@@ -41,5 +41,16 @@ if [[ "${1:-}" == --install ]]; then
     fi
     rm -rf /Applications/MotionWall.app
     ditto "$APP" /Applications/MotionWall.app
+    LOG="$HOME/Library/Logs/MotionWall.log"
+    rm -f "$LOG"
     open /Applications/MotionWall.app
+    for _ in {1..80}; do [[ -f "$LOG" ]] && break; sleep 0.1; done
+    echo "--- MotionWall $(git rev-parse --short HEAD 2>/dev/null || true)"
+    if [[ -f "$LOG" ]]; then
+        cat "$LOG"
+    else
+        echo "MotionWall did not finish launching. Running: $(pgrep -x MotionWall || echo no)"
+        CRASH="$(ls -t "$HOME"/Library/Logs/DiagnosticReports/MotionWall*.ips 2>/dev/null | head -1 || true)"
+        [[ -z "$CRASH" ]] || { echo "$CRASH"; grep -E '"(type|signal|indicator|symbol)"' "$CRASH" | head -25; }
+    fi
 fi
