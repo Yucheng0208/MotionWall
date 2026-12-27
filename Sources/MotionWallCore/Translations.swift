@@ -36,7 +36,7 @@ extension L10n {
         .powerStillHint: ("每张壁纸可以分别设置。", "壁紙ごとに設定できます。", "배경화면마다 따로 설정할 수 있습니다.", "Setiap kertas dinding ada pilihannya sendiri."),
         .saveLowPower: ("macOS“低电量模式”开启时", "macOSの低電力モードがオンのとき", "macOS 저전력 모드가 켜져 있을 때", "Apabila Mod Kuasa Rendah macOS dihidupkan"),
         .saveOnBattery: ("使用电池时", "バッテリー使用時", "배터리 사용 시", "Apabila menggunakan bateri"),
-        .saveBelow: ("使用电池且电量不高于", "バッテリー使用時、残量が次の値以下", "배터리 사용 중 잔량이 다음 이하일 때", "Menggunakan bateri, pada atau bawah"),
+        .saveBelow: ("使用电池且电量不高于", "バッテリー使用時の残量がこの値以下：", "배터리 사용 중 잔량이 이 값 이하:", "Menggunakan bateri, pada atau bawah"),
         .pauseCovered: ("桌面被完全遮住时暂停播放", "デスクトップが完全に隠れたら一時停止", "데스크탑이 완전히 가려지면 일시 정지", "Jeda apabila desktop terlindung sepenuhnya"),
         .newCollage: ("新建拼贴", "新規コラージュ", "새 콜라주", "Kolaj Baharu"),
         .addMedia: ("添加素材…", "素材を追加…", "미디어 추가…", "Tambah Media…"),
