@@ -24,6 +24,14 @@ enum Starter: String, CaseIterable, Identifiable, LoopSource {
         draw(in: context, size: size, at: seconds)
     }
 
+    func image(size: CGSize, at seconds: Double) -> CGImage? {
+        guard let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        draw(in: context, size: size, at: seconds)
+        return context.makeImage()
+    }
+
     /// Core Graphics coordinates: y points up.
     func draw(in c: CGContext, size: CGSize, at seconds: Double) {
         let turn = seconds / Self.loop * 2 * Double.pi

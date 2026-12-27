@@ -40,9 +40,15 @@ jobs:
           open /Applications/MotionWall.app
           log="$HOME/Library/Logs/MotionWall.log"
           for _ in {1..60}; do [[ -f "$log" ]] && break; sleep 1; done
+          if [[ ! -f "$log" ]]; then
+            pgrep -x MotionWall && sample MotionWall 2 | head -90
+            head -c 6000 ~/Library/Logs/DiagnosticReports/MotionWall* || true
+            exit 1
+          fi
           cat "$log"
           grep -q '^window .* visible true' "$log"
           pgrep -x MotionWall
+          sleep 5; ps -o %cpu,rss,etime -p "$(pgrep -x MotionWall)"
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

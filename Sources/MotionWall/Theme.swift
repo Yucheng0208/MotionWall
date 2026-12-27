@@ -110,21 +110,44 @@ extension View {
     }
 }
 
-/// A built-in wallpaper in motion, drawn directly.
+/// A built-in wallpaper in motion. Small frames are drawn off the main thread and scaled up, so a
+/// slow Mac shows fewer frames instead of blocking the app.
 struct StarterPreview: View {
     let starter: Starter
     var isPlaying: Bool
+    @State private var frame: CGImage?
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 24, paused: !isPlaying)) { timeline in
-            Canvas { context, size in
-                let seconds = isPlaying ? timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Starter.loop) : 0
-                context.withCGContext { c in
-                    c.translateBy(x: 0, y: size.height)
-                    c.scaleBy(x: 1, y: -1)
-                    starter.draw(in: c, size: size, at: seconds)
+        GeometryReader { proxy in
+            ZStack {
+                Color.black
+                if let frame {
+                    Image(decorative: frame, scale: 1).resizable().interpolation(.high).aspectRatio(contentMode: .fill)
+                        .frame(width: proxy.size.width, height: proxy.size.height).clipped()
                 }
             }
+            .task(id: Key(isPlaying: isPlaying, size: proxy.size)) { await play(proxy.size) }
         }
         .accessibilityHidden(true)
+    }
+
+    private struct Key: Equatable {
+        let isPlaying: Bool
+        let size: CGSize
+    }
+
+    private func play(_ size: CGSize) async {
+        guard size.width >= 1, size.height >= 1 else { return }
+        let pixels = min(size.width * 2, 640)
+        let canvas = CGSize(width: pixels.rounded(), height: max((pixels * size.height / size.width).rounded(), 1))
+        let start = Date()
+        repeat {
+            let seconds = isPlaying ? Date().timeIntervalSince(start).truncatingRemainder(dividingBy: Starter.loop) : 0
+            let starter = starter
+            let next = await Task.detached(priority: .utility) { starter.image(size: canvas, at: seconds) }.value
+            if Task.isCancelled { return }
+            frame = next
+            try? await Task.sleep(for: .milliseconds(40))
+        } while isPlaying && !Task.isCancelled
     }
 }
