@@ -1,12 +1,15 @@
 #!/bin/bash
-# Builds dist/MotionWall.app. Usage: Scripts/build-app.sh [--install]
+# Builds dist/MotionWall.app. Usage: Scripts/build-app.sh [--install | --universal]
+# --universal builds for both Apple silicon and Intel, and needs the full Xcode.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 [[ "$(uname)" == Darwin ]] || { echo "This script must run on macOS." >&2; exit 1; }
 
-swift build -c release --product MotionWall
-BIN="$(swift build -c release --show-bin-path)/MotionWall"
+BUILD=(swift build -c release)
+[[ "${1:-}" != --universal ]] || BUILD+=(--arch arm64 --arch x86_64)
+"${BUILD[@]}" --product MotionWall
+BIN="$("${BUILD[@]}" --show-bin-path)/MotionWall"
 APP="dist/MotionWall.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"

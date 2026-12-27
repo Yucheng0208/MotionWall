@@ -4,6 +4,16 @@ macOS 動態桌布 App：影片、GIF / APNG、動態 HEIC、圖片與自由拼�
 
 > **狀態**：早期版本。已在 macOS 15 與 26 的 CI 上編譯並啟動，尚未在實體 Mac 上完整測試。動態鎖定畫面為實驗性功能：已確認 macOS 26 會載入影片，尚未確認鎖定時的播放效果。
 
+## 安裝
+
+需要 macOS 14 以上，支援 Apple 晶片與 Intel。在「終端機」貼上這行，更新也用同一行：
+
+```bash
+curl -fL https://github.com/Yucheng0208/MotionWall/releases/latest/download/MotionWall.zip -o /tmp/MotionWall.zip && { pkill -x MotionWall; sleep 1; rm -rf /Applications/MotionWall.app; ditto -x -k /tmp/MotionWall.zip /Applications && open /Applications/MotionWall.app; }
+```
+
+App 沒有經過 Apple 公證。如果改用瀏覽器下載，第一次開啟會被擋下，請到「系統設定 > 隱私權與安全性」允許。
+
 ## 建置
 
 需要 macOS 14 以上，以及 Xcode 或 Command Line Tools（Swift 5.9 以上）。
