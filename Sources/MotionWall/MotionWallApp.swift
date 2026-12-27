@@ -38,7 +38,6 @@ enum MainWindow {
         host.sceneBridgingOptions = [.all]
         let window = NSWindow(contentViewController: host)
         window.identifier = NSUserInterfaceItemIdentifier("main")
-        window.title = "MotionWall"
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.toolbarStyle = .unified
         window.isReleasedWhenClosed = false

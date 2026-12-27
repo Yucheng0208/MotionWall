@@ -4,13 +4,15 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
+    @State private var columns = NavigationSplitViewVisibility.all
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             List(Pane.allCases, selection: Binding(get: { model.section }, set: { if let new = $0 { model.section = new } })) { section in
                 Label(model.t(section.title), systemImage: section.symbol).tag(section)
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 240)
+            .toolbar(removing: .sidebarToggle)
         } detail: {
             Group {
                 switch model.section {
@@ -23,6 +25,14 @@ struct RootView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .navigationTitle(model.t(model.section.title))
+            .toolbar {
+                // Our own: SwiftUI adds one only to windows it creates itself.
+                ToolbarItem(placement: .navigation) {
+                    Button { withAnimation { columns = columns == .detailOnly ? .all : .detailOnly } } label: {
+                        Label(model.t(.toggleSidebar), systemImage: "sidebar.left")
+                    }
+                }
+            }
         }
         .frame(minWidth: WindowGuard.minimum.width, minHeight: WindowGuard.minimum.height - 30)
         .alert(model.t(.error), isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
@@ -142,6 +152,7 @@ struct LibraryView: View {
                             Button(model.t(.newCollage)) { model.newCollage() }
                         }
                         .controlSize(.large)
+                        .fixedSize()
                     }
                     .padding(.top, 80)
                 } else {

@@ -41,6 +41,7 @@ public enum L10n: String, CaseIterable, Sendable {
     case general, language, followSystem, appearance, light, dark, launchAtLogin
     case location, latitude, longitude, locationHint
     case addWeb, webAddress, webHint, chooseHTML, invalidAddress, pageAppearance, webLockStillOnly, webNoCollage
+    case toggleSidebar
     case loginHint, loginApproval, openLoginItems
     case pauseAll, resumeAll, unsupportedFile, exportFailed, resetInvalidState
 
@@ -140,6 +141,7 @@ public enum L10n: String, CaseIterable, Sendable {
         .pageAppearance: ("網頁外觀", "Page appearance"),
         .webLockStillOnly: ("網頁只能用於靜態鎖定畫面。", "Web pages can only be used for a still Lock Screen."),
         .webNoCollage: ("網頁不能放進拼貼：", "Web pages cannot be placed in a collage: "),
+        .toggleSidebar: ("顯示或隱藏側邊欄", "Show or Hide Sidebar"),
         .loginHint: ("登入後會在背景自動套用桌布，不會開啟視窗。", "Wallpapers are applied in the background when you log in. No window opens."),
         .loginApproval: ("macOS 需要你先允許 MotionWall 在登入時開啟。", "macOS needs you to allow MotionWall to open at login."),
         .openLoginItems: ("開啟登入項目設定", "Open Login Items Settings"),
