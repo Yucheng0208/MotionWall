@@ -9,25 +9,26 @@ struct RootView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
             List(Pane.allCases, selection: Binding(get: { model.section }, set: { if let new = $0 { model.section = new } })) { section in
-                HStack(spacing: 10) {
-                    SymbolTile(symbol: section.symbol, color: section.color)
-                    Text(model.t(section.title)).font(.body.weight(.medium))
+                // Large text and targets, so the sidebar is easy to read and to hit.
+                HStack(spacing: 14) {
+                    SymbolTile(symbol: section.symbol, color: section.color, size: 36)
+                    Text(model.t(section.title)).font(.system(size: 18, weight: .semibold))
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, 8)
                 .tag(section)
             }
             .safeAreaInset(edge: .top, spacing: 0) {
                 HStack(spacing: 10) {
-                    Logo(size: 40)
-                    Text("MotionWall").font(.system(size: 17, weight: .bold, design: .rounded)).lineLimit(1).fixedSize()
+                    Logo(size: 50)
+                    Text("MotionWall").font(.system(size: 22, weight: .bold, design: .rounded)).lineLimit(1).fixedSize()
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 8)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { NowPlaying().padding(10) }
             .toolbar(removing: .sidebarToggle)
-            .frame(minWidth: 210)
-            .navigationSplitViewColumnWidth(min: 210, ideal: 220, max: 280)
+            .frame(minWidth: 260)
+            .navigationSplitViewColumnWidth(min: 260, ideal: 272, max: 340)
         } detail: {
             Group {
                 switch model.section {
@@ -63,28 +64,28 @@ private struct NowPlaying: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 12) {
             if let current = model.current {
-                FrameImage(wallpaper: current, cornerRadius: 6).frame(width: 48, height: 30)
+                FrameImage(wallpaper: current, cornerRadius: 8).frame(width: 64, height: 40)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(current.name).font(.caption.weight(.semibold)).lineLimit(1)
-                    Text(model.t(model.paused ? .pausedState : .nowPlaying)).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    Text(current.name).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                    Text(model.t(model.paused ? .pausedState : .nowPlaying)).font(.system(size: 14)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 Button { model.paused.toggle() } label: {
-                    Image(systemName: model.paused ? "play.fill" : "pause.fill").frame(width: 24, height: 24).contentShape(Rectangle())
+                    Image(systemName: model.paused ? "play.fill" : "pause.fill").font(.system(size: 20)).frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .help(model.t(model.paused ? .resumeAll : .pauseAll))
                 .accessibilityLabel(model.t(model.paused ? .resumeAll : .pauseAll))
             } else {
                 Image(systemName: "photo.on.rectangle.angled").foregroundStyle(.secondary)
-                Text(model.t(.noWallpaper)).font(.caption).foregroundStyle(.secondary)
+                Text(model.t(.noWallpaper)).font(.system(size: 15)).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
             }
         }
-        .padding(8)
-        .frame(minHeight: 46)
+        .padding(10)
+        .frame(minHeight: 64)
         .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }

@@ -1,6 +1,6 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, powerMonitor, screen, shell, Tray } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, powerMonitor, screen, session, shell, Tray } from 'electron'
 import fs from 'node:fs/promises'
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { defaultState, readState, referencedFiles, setEverywhere } from '../shared/core.js'
@@ -11,7 +11,18 @@ import { snapshot } from './pages.js'
 
 const isWindows = process.platform === 'win32'
 const smokeTest = process.argv.includes('--smoke-test')
-if (process.env.MOTIONWALL_DATA) app.setPath('userData', process.env.MOTIONWALL_DATA)
+const ownFolder = process.env.MOTIONWALL_DATA && path.resolve(process.env.MOTIONWALL_DATA)
+// A dialog would wait for a click that never comes.
+if (smokeTest && ownFolder) process.on('uncaughtException', stop)
+if (ownFolder) app.setPath('userData', ownFolder)
+
+function stop(error) {
+  const message = String(error?.stack ?? error)
+  console.error(message)
+  if (smokeTest && ownFolder) appendFileSync(path.join(ownFolder, 'smoke.log'), `FAIL  start: ${message}\n`)
+  else dialog.showErrorBox('MotionWall', message)
+  app.exit(1)
+}
 
 // Wayland has no desktop windows for ordinary apps, but XWayland does. This must be known before Chromium starts.
 const needsX11 = !isWindows && process.env.WAYLAND_DISPLAY && process.env.DISPLAY && !process.argv.some(a => a.startsWith('--ozone-platform'))
@@ -23,11 +34,7 @@ if (needsX11) {
 } else {
   // Chromium would stop drawing windows that it believes are covered, and ours always are.
   app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
-  app.whenReady().then(start).catch(error => {
-    console.error(error)
-    dialog.showErrorBox('MotionWall', String(error?.stack ?? error))
-    app.exit(1)
-  })
+  app.whenReady().then(start).catch(stop)
 }
 
 const stateFile = () => path.join(folders.support, 'state.json')
@@ -38,6 +45,7 @@ const language = () => resolveLanguage(state.language, app.getPreferredSystemLan
 const t = key => text(key, language(), isWindows ? 'Windows' : 'Linux')
 
 async function start() {
+  session.defaultSession.setSpellCheckerEnabled(false) // It would download dictionaries.
   platform = await import(isWindows ? './windows.js' : './linux.js')
   serve()
   load()
@@ -165,7 +173,7 @@ function showWindow() {
   }
   const area = screen.getPrimaryDisplay().workAreaSize
   window = new BrowserWindow({
-    width: Math.min(1160, area.width), height: Math.min(760, area.height), minWidth: Math.min(880, area.width), minHeight: Math.min(560, area.height),
+    width: Math.min(1220, area.width), height: Math.min(760, area.height), minWidth: Math.min(960, area.width), minHeight: Math.min(560, area.height),
     show: false, title: 'MotionWall', icon: logo, titleBarStyle: 'hidden', titleBarOverlay: overlay(),
     backgroundColor: isDark() ? '#15121f' : '#f6f4fb',
     webPreferences: { preload, sandbox: true, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' },

@@ -88,10 +88,20 @@ jobs:
         run: |
           Start-Process ../dist/MotionWall-Setup.exe /S -Wait
           $app = "$env:LOCALAPPDATA/Programs/MotionWall/MotionWall.exe"
-          $run = Start-Process $app --smoke-test -PassThru
+          $env:ELECTRON_ENABLE_LOGGING = '1'
+          $run = Start-Process $app --smoke-test -PassThru -RedirectStandardError errors.log
+          $null = $run.Handle # Without this the exit code is lost.
           $done = $run.WaitForExit(180000)
-          Get-Content "$env:MOTIONWALL_DATA/smoke.log"
-          if (!$done -or $run.ExitCode) { throw "The smoke test failed: $($run.ExitCode)" }
+          Get-Content errors.log
+          if (Test-Path "$env:MOTIONWALL_DATA/smoke.log") { Get-Content "$env:MOTIONWALL_DATA/smoke.log" }
+          if (!$done -or $run.ExitCode) {
+            Get-Process MotionWall -ErrorAction Ignore | Format-Table Id, MainWindowTitle, Responding, CPU
+            Add-Type -AssemblyName System.Drawing
+            $picture = [Drawing.Bitmap]::new(1024, 768)
+            [Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+            $picture.Save("$env:MOTIONWALL_DATA/failed.png")
+            throw "The smoke test failed: finished $done, exit code $($run.ExitCode)"
+          }
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update

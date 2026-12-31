@@ -63,7 +63,7 @@ public enum L10n: String, CaseIterable, Sendable {
     case templateTitle, templateHint, templateSplit, templateTrio, templateGrid, templateWall, templateCinema, templateSpotlight, fillSlot
     case all, kindVideo, kindGIF, kindHEIC, kindPhoto, kindWeb, heroTitle, heroHint
     case chooseFile, fileCardHint, webCardHint, collageCardHint, starters, startersHint, aurora, ocean
-    case night, pastel, making, nowPlaying, pausedState, noWallpaper, search, noResults
+    case night, pastel, galaxy, rain, snow, fireflies, sakura, neon, making, nowPlaying, pausedState, noWallpaper, search, noResults
     case details, close, displaysHint, allDisplays, lockOffHint, lockStillHint, lockVideoHint, emptyCollage
     case tagline, version, sourceCode
     case loginHint, loginApproval, openLoginItems
@@ -194,6 +194,12 @@ public enum L10n: String, CaseIterable, Sendable {
         .ocean: ("海浪", "Ocean"),
         .night: ("星夜", "Night Sky"),
         .pastel: ("柔彩", "Pastel"),
+        .galaxy: ("銀河", "Galaxy"),
+        .rain: ("雨夜", "Rainy Night"),
+        .snow: ("雪景", "Snowfall"),
+        .fireflies: ("螢火蟲", "Fireflies"),
+        .sakura: ("櫻花", "Sakura"),
+        .neon: ("霓虹", "Neon"),
         .making: ("產生中…", "Creating…"),
         .nowPlaying: ("正在播放", "Now Playing"),
         .pausedState: ("已暫停", "Paused"),

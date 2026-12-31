@@ -1176,6 +1176,72 @@
   "vi": "Pastel",
   "th": "พาสเทล"
  },
+ "galaxy": {
+  "zh-Hant": "銀河",
+  "en": "Galaxy",
+  "zh-Hans": "银河",
+  "ja": "銀河",
+  "ko": "은하",
+  "ms": "Galaksi",
+  "id": "Galaksi",
+  "vi": "Thiên hà",
+  "th": "กาแล็กซี"
+ },
+ "rain": {
+  "zh-Hant": "雨夜",
+  "en": "Rainy Night",
+  "zh-Hans": "雨夜",
+  "ja": "雨の夜",
+  "ko": "비 오는 밤",
+  "ms": "Malam Hujan",
+  "id": "Malam Hujan",
+  "vi": "Đêm mưa",
+  "th": "คืนฝนพรำ"
+ },
+ "snow": {
+  "zh-Hant": "雪景",
+  "en": "Snowfall",
+  "zh-Hans": "雪景",
+  "ja": "雪景色",
+  "ko": "설경",
+  "ms": "Salji",
+  "id": "Salju",
+  "vi": "Tuyết rơi",
+  "th": "หิมะโปรย"
+ },
+ "fireflies": {
+  "zh-Hant": "螢火蟲",
+  "en": "Fireflies",
+  "zh-Hans": "萤火虫",
+  "ja": "ホタル",
+  "ko": "반딧불이",
+  "ms": "Kelip-kelip",
+  "id": "Kunang-kunang",
+  "vi": "Đom đóm",
+  "th": "หิ่งห้อย"
+ },
+ "sakura": {
+  "zh-Hant": "櫻花",
+  "en": "Sakura",
+  "zh-Hans": "樱花",
+  "ja": "桜",
+  "ko": "벚꽃",
+  "ms": "Sakura",
+  "id": "Sakura",
+  "vi": "Hoa anh đào",
+  "th": "ซากุระ"
+ },
+ "neon": {
+  "zh-Hant": "霓虹",
+  "en": "Neon",
+  "zh-Hans": "霓虹",
+  "ja": "ネオン",
+  "ko": "네온",
+  "ms": "Neon",
+  "id": "Neon",
+  "vi": "Neon",
+  "th": "นีออน"
+ },
  "making": {
   "zh-Hant": "產生中…",
   "en": "Creating…",

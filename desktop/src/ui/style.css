@@ -38,19 +38,21 @@ input[role=switch]:checked { background: var(--violet) }
 input[role=switch]:checked::before { translate: 16px }
 
 /* Frame */
-nav { flex: none; width: 216px; display: flex; flex-direction: column; gap: 3px; padding: 12px 10px 10px; background: var(--side); border-right: 1px solid var(--line); -webkit-app-region: drag }
+/* Large text and targets, so it is easy to read and to hit. */
+nav { flex: none; width: 272px; display: flex; flex-direction: column; gap: 6px; padding: 14px 12px 12px; background: var(--side); border-right: 1px solid var(--line); -webkit-app-region: drag }
 nav button { -webkit-app-region: no-drag }
-.brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 14px; font-size: 17px; font-weight: 700 }
-.brand img { width: 36px }
-.tab { justify-content: flex-start; gap: 10px; padding: 7px 9px; border: 0; background: none; font-weight: 500; text-align: start }
+.brand { display: flex; align-items: center; gap: 12px; padding: 2px 6px 16px; font-size: 22px; font-weight: 700 }
+.brand img { width: 46px }
+.tab { justify-content: flex-start; gap: 14px; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 14px; background: none; font-size: 18px; font-weight: 600; line-height: 1.25; text-align: start }
 .tab.on { background: color-mix(in srgb, var(--violet), transparent 82%) }
-.tile { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: var(--violet); color: #fff }
+.tile { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 10px; background: var(--violet); color: #fff }
 .collage .tile { background: var(--pink) } .displays .tile { background: #21a5df } .lockScreen .tile { background: #f5921e } .settings .tile { background: #85808f }
-.playing { display: flex; align-items: center; gap: 9px; margin-top: auto; padding: 8px; min-height: 48px; border-radius: 12px; background: var(--soft); -webkit-app-region: no-drag }
+.playing { display: flex; align-items: center; gap: 12px; margin-top: auto; padding: 10px; min-height: 64px; border-radius: 14px; background: var(--soft); -webkit-app-region: no-drag }
 .playing > div:not(.still) { flex: 1; min-width: 0 }
-.playing b, .playing small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px }
-.playing small { color: var(--dim); font-size: 11px }
-.playing .still { flex: none; width: 48px; height: 30px; border-radius: 6px }
+.playing b, .playing small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px }
+.playing small { color: var(--dim); font-size: 14px }
+.playing button { width: 44px; height: 44px; background: var(--soft); border-radius: 50% }
+.playing .still { flex: none; width: 64px; height: 40px; border-radius: 8px }
 main { flex: 1; min-width: 0; display: flex; flex-direction: column }
 /* The window buttons sit in the top right corner. */
 header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 52px; padding: 0 160px 0 24px; -webkit-app-region: drag }

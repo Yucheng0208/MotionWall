@@ -23,7 +23,7 @@ function App() {
       <div class="brand"><img src="/logo.png" alt="" />MotionWall</div>
       ${Object.entries(names).map(([id, name]) => html`<button key=${id} class=${`tab ${id} ${pane === id ? 'on' : ''}`} aria-current=${pane === id ? 'page' : undefined}
         onClick=${() => id === 'collage' && !store.draft ? newCollage() : change({ pane: id })}>
-        <span class="tile"><${Icon} name=${id} size="15" /></span>${name}</button>`)}
+        <span class="tile"><${Icon} name=${id} size="22" /></span>${name}</button>`)}
       <${NowPlaying} />
     </nav>
     <main>
@@ -54,7 +54,7 @@ function NowPlaying() {
   const action = store.paused ? t('resumeAll') : t('pauseAll')
   return html`<div class="playing">${current ? html`<${Still} wallpaper=${current} />
     <div><b>${current.name}</b><small>${store.paused ? t('pausedState') : t('nowPlaying')}</small></div>
-    <button class="plain" title=${action} aria-label=${action} onClick=${togglePause}><${Icon} name=${store.paused ? 'play' : 'pause'} filled size="14" /></button>`
+    <button class="plain" title=${action} aria-label=${action} onClick=${togglePause}><${Icon} name=${store.paused ? 'play' : 'pause'} filled size="20" /></button>`
     : html`<${Icon} name="library" /><small>${t('noWallpaper')}</small>`}</div>`
 }
 

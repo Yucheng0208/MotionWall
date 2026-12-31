@@ -42,7 +42,7 @@ enum MainWindow {
         window.toolbarStyle = .unified
         window.isReleasedWhenClosed = false
         window.isRestorable = false
-        window.setContentSize(CGSize(width: 1120, height: 740))
+        window.setContentSize(CGSize(width: 1180, height: 740))
         window.center()
         window.setFrameAutosaveName("MainWindow")
         return window
@@ -126,7 +126,7 @@ private struct MenuContent: View {
 /// Keeps the main window on screen and at a usable size when displays, resolution or language
 /// change, names it after the current pane, and hides the Dock icon while the window is closed.
 struct WindowGuard: NSViewRepresentable {
-    static let minimum = CGSize(width: 880, height: 560)
+    static let minimum = CGSize(width: 960, height: 560)
     var title: String
 
     func makeNSView(context: Context) -> GuardView { GuardView() }
