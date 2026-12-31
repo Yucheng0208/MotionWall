@@ -88,6 +88,7 @@ jobs:
         run: |
           Start-Process ../dist/MotionWall-Setup.exe /S -Wait
           $app = "$env:LOCALAPPDATA/Programs/MotionWall/MotionWall.exe"
+          (New-Object -ComObject Shell.Application).MinimizeAll() # The runner's own console covers the desktop.
           $env:ELECTRON_ENABLE_LOGGING = '1'
           $run = Start-Process $app --smoke-test -PassThru -RedirectStandardError errors.log
           $null = $run.Handle # Without this the exit code is lost.

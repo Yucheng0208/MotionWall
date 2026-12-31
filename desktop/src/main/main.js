@@ -45,7 +45,7 @@ const language = () => resolveLanguage(state.language, app.getPreferredSystemLan
 const t = key => text(key, language(), isWindows ? 'Windows' : 'Linux')
 
 async function start() {
-  session.defaultSession.setSpellCheckerEnabled(false) // It would download dictionaries.
+  session.defaultSession.setSpellCheckerLanguages([]) // It would download a dictionary.
   platform = await import(isWindows ? './windows.js' : './linux.js')
   serve()
   load()
