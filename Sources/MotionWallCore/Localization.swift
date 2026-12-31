@@ -7,8 +7,11 @@ public enum AppLanguage: String, Codable, CaseIterable, Sendable {
     case zhHant = "zh-Hant"
     case zhHans = "zh-Hans"
     case en, ja, ko, ms
+    /// Indonesian; its code is `id`.
+    case indonesian = "id"
+    case vi, th
 
-    public static let concrete: [AppLanguage] = [.zhHant, .zhHans, .en, .ja, .ko, .ms]
+    public static let concrete: [AppLanguage] = [.zhHant, .zhHans, .en, .ja, .ko, .ms, .indonesian, .vi, .th]
 
     public var nativeName: String {
         switch self {
@@ -19,24 +22,25 @@ public enum AppLanguage: String, Codable, CaseIterable, Sendable {
         case .ja: return "日本語"
         case .ko: return "한국어"
         case .ms: return "Bahasa Melayu"
+        case .indonesian: return "Bahasa Indonesia"
+        case .vi: return "Tiếng Việt"
+        case .th: return "ไทย"
         }
     }
 
+    /// The system's own language when MotionWall has it, and English for every other language.
+    /// Second choices are ignored, so an unsupported system never shows a mix.
     public func resolved(preferred: [String] = Locale.preferredLanguages) -> AppLanguage {
         guard self == .system else { return self }
-        for code in preferred {
-            let parts = code.split(whereSeparator: { $0 == "-" || $0 == "_" }).map(String.init)
-            switch parts.first {
-            case "zh":
-                if parts.contains("Hant") { return .zhHant }
-                if parts.contains("Hans") { return .zhHans }
-                return parts.contains(where: ["TW", "HK", "MO"].contains) ? .zhHant : .zhHans
-            case let base?:
-                if let match = Self.concrete.first(where: { $0.rawValue == base }) { return match }
-            case nil: break
-            }
+        let parts = (preferred.first ?? "").split(whereSeparator: { $0 == "-" || $0 == "_" }).map(String.init)
+        guard let base = parts.first?.lowercased() else { return .en }
+        if base == "zh" {
+            if parts.contains("Hant") { return .zhHant }
+            if parts.contains("Hans") { return .zhHans }
+            return parts.contains(where: ["TW", "HK", "MO"].contains) ? .zhHant : .zhHans
         }
-        return .en
+        // "in" is the old code for Indonesian.
+        return Self.concrete.first { $0.rawValue == (base == "in" ? "id" : base) } ?? .en
     }
 }
 
@@ -74,6 +78,9 @@ public enum L10n: String, CaseIterable, Sendable {
         case .ja: text = more?.ja
         case .ko: text = more?.ko
         case .ms: text = more?.ms
+        case .indonesian: text = more?.id
+        case .vi: text = more?.vi
+        case .th: text = more?.th
         case .en, .system: text = row?.en
         }
         return text ?? row?.en ?? rawValue

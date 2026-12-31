@@ -57,30 +57,93 @@ jobs:
           pgrep -x MotionWall
           sleep 5; ps -o %cpu,rss,etime -p "$(pgrep -x MotionWall)"
 
+  # Build for Windows and Linux, then install the package and use it from end to end.
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows Server 2025 has the desktop of Windows 11 24H2, and Server 2022 the one before it.
+        os: [windows-2025, windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    env:
+      MOTIONWALL_DATA: ${{ github.workspace }}/smoke
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - run: mkdir "$MOTIONWALL_DATA"
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process ../dist/MotionWall-Setup.exe /S -Wait
+          $app = "$env:LOCALAPPDATA/Programs/MotionWall/MotionWall.exe"
+          $run = Start-Process $app --smoke-test -PassThru
+          $done = $run.WaitForExit(180000)
+          Get-Content "$env:MOTIONWALL_DATA/smoke.log"
+          if (!$done -or $run.ExitCode) { throw "The smoke test failed: $($run.ExitCode)" }
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ../dist/motionwall.deb xvfb openbox
+          xvfb-run -s "-screen 0 1440x900x24" bash -c 'openbox & sleep 2; timeout 180 motionwall --smoke-test'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-${{ matrix.os }}
+          path: smoke/*.png
+      - if: matrix.os != 'windows-2022'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MotionWall-${{ runner.os }}
+          path: |
+            dist/MotionWall-Setup.exe
+            dist/MotionWall-Windows.zip
+            dist/MotionWall.AppImage
+            dist/motionwall.deb
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: launch
+    needs: [launch, desktop]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: MotionWall
+          pattern: MotionWall*
+          merge-multiple: true
       # Publishing a release on the website creates the tag, so the release may already exist.
       - run: |
+          files=(MotionWall.dmg MotionWall.zip MotionWall-Setup.exe MotionWall-Windows.zip MotionWall.AppImage motionwall.deb)
           title="MotionWall ${GITHUB_REF_NAME#v}"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" MotionWall.dmg MotionWall.zip --clobber
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
             gh release edit "$GITHUB_REF_NAME" --title "$title" --notes "$NOTES"
           else
-            gh release create "$GITHUB_REF_NAME" MotionWall.dmg MotionWall.zip --verify-tag --title "$title" --notes "$NOTES"
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --verify-tag --title "$title" --notes "$NOTES"
           fi
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
           NOTES: |
-            Dynamic wallpapers for macOS 14 or later, on Apple silicon and Intel.
+            Dynamic wallpapers for macOS, Windows and Linux.
+
+            - **macOS 14 or later:** `MotionWall.dmg`
+            - **Windows 10 and 11 (64-bit):** `MotionWall-Setup.exe`, or `MotionWall-Windows.zip` to run it without installing
+            - **Linux (64-bit):** `motionwall.deb` for Debian and Ubuntu, `MotionWall.AppImage` for the others
+
+            ## macOS
 
             Open `MotionWall.dmg` and drag MotionWall into Applications, or paste this into Terminal to install or update:
 
@@ -88,4 +151,8 @@ jobs:
             curl -fL https://github.com/${{ github.repository }}/releases/latest/download/MotionWall.zip -o /tmp/MotionWall.zip && { pkill -x MotionWall; sleep 1; rm -rf /Applications/MotionWall.app; ditto -x -k /tmp/MotionWall.zip /Applications && open /Applications/MotionWall.app; }
             ```
 
-            This is an early version. It is signed ad hoc and not notarized by Apple, so after a download with a browser, macOS blocks the first launch until you allow it in System Settings > Privacy & Security.
+            The app is signed ad hoc and not notarized by Apple, so after a download with a browser, macOS blocks the first launch until you allow it in System Settings > Privacy & Security.
+
+            ## Windows
+
+            The installer is not signed, so SmartScreen may stop it: choose **More info > Run anyway**.

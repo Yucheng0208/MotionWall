@@ -1,0 +1,37 @@
+appId: app.motionwall.MotionWall
+productName: MotionWall
+copyright: Copyright (C) 2026 Yu-Cheng Chang
+directories:
+  output: ../dist
+files:
+  - src
+  - package.json
+  - '!node_modules/koffi/{doc,src,vendor}/**'
+  - '!node_modules/libheif-js/{libheif,index.js}'
+  - from: ../Assets
+    to: assets
+    filter: [logo.png]
+  - from: ..
+    filter: [LICENSE]
+asarUnpack: ['**/*.node']
+electronLanguages: [en-US, zh-TW, zh-CN, ja, ko, ms, id, vi, th]
+publish: null
+icon: ../Assets/logo.png
+win:
+  artifactName: MotionWall-Windows.${ext}
+  target: [nsis, zip]
+nsis:
+  artifactName: MotionWall-Setup.${ext}
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+linux:
+  target: [AppImage, deb]
+  category: Utility
+  synopsis: Dynamic wallpapers for the desktop
+  maintainer: Yu-Cheng Chang <45489725+Yucheng0208@users.noreply.github.com>
+appImage:
+  artifactName: MotionWall.${ext}
+deb:
+  artifactName: motionwall.${ext}
+  packageName: motionwall

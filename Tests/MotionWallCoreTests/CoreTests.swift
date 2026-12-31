@@ -167,9 +167,13 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(AppLanguage.system.resolved(preferred: ["zh-Hant-TW", "en"]), .zhHant)
         XCTAssertEqual(AppLanguage.system.resolved(preferred: ["fr-FR"]), .en)
         for (code, language) in [("zh-Hans-TW", AppLanguage.zhHans), ("zh-CN", .zhHans), ("zh_HK", .zhHant), ("zh-Hant-CN", .zhHant),
-                                 ("ja-JP", .ja), ("ko-KR", .ko), ("ms-MY", .ms), ("en-GB", .en)] {
-            XCTAssertEqual(AppLanguage.system.resolved(preferred: ["fr-FR", code]), language, code)
+                                 ("ja-JP", .ja), ("ko-KR", .ko), ("ms-MY", .ms), ("id-ID", .indonesian), ("in-ID", .indonesian),
+                                 ("vi-VN", .vi), ("th-TH", .th), ("en-GB", .en)] {
+            XCTAssertEqual(AppLanguage.system.resolved(preferred: [code, "fr-FR"]), language, code)
         }
+        // Only the system's own language counts: anything unsupported is English, whatever comes next.
+        XCTAssertEqual(AppLanguage.system.resolved(preferred: ["fr-FR", "ja-JP"]), .en)
+        XCTAssertEqual(AppLanguage.system.resolved(preferred: []), .en)
     }
 
     func testStateRoundTripAndRemoval() throws {
