@@ -36,3 +36,5 @@ appImage:
 deb:
   artifactName: motionwall.${ext}
   packageName: motionwall
+  # pkexec asks for the password when MotionWall updates itself.
+  recommends: [libappindicator3-1, 'pkexec | policykit-1']
