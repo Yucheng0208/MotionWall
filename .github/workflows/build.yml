@@ -143,7 +143,8 @@ jobs:
           Get-Process MotionWall | Format-Table Id, Path, StartTime
       - if: runner.os == 'Linux'
         run: |
-          echo 'polkit.addRule(() => polkit.Result.YES)' | sudo tee /etc/polkit-1/rules.d/00-test.rules
+          echo 'polkit.addRule(function () { return polkit.Result.YES })' | sudo tee /etc/polkit-1/rules.d/00-test.rules
+          sudo systemctl restart polkit
           sudo rm /opt/MotionWall/LICENSE.electron.txt # Back once the package has been installed again.
           node scripts/update-feed.js & sleep 2
           export MOTIONWALL_UPDATE_FEED=http://127.0.0.1:8099/latest.json
