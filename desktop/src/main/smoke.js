@@ -59,11 +59,14 @@ export async function run({ platform, desktop, getWindow, call }) {
     return `${first.toFixed(2)} s, then ${second.toFixed(2)} s`
   })
   await step('visible on screen', async () => {
-    // The built-in ocean is orange-pink at the left edge just above the middle and dark violet at the bottom.
+    // The built-in ocean is orange-pink just above the middle and dark violet at the bottom.
+    // The median of a row ignores icons, text and small windows on top.
     const image = await picture('desktop'), { width, height } = image.getSize(), pixels = image.toBitmap()
     const at = (x, y) => { const i = (Math.floor(y * height) * width + Math.floor(x * width)) * 4; return [pixels[i + 2], pixels[i + 1], pixels[i]] }
-    const sky = at(0.85, 0.4), sea = at(0.85, 0.9)
-    if (!(sky[0] > 200 && sky[2] > 70 && sky[2] < 190 && sea[2] > sea[0] && sea[0] < 80)) throw new Error(`colours are ${sky} and ${sea}`)
+    const row = y => Array.from({ length: 19 }, (_, i) => at((i + 1) / 20, y))
+    const median = colors => [0, 1, 2].map(c => colors.map(color => color[c]).sort((a, b) => a - b)[9])
+    const sky = median(row(0.4)), sea = median(row(0.9))
+    if (!(sky[0] > 200 && sky[2] > 70 && sky[2] < 190 && sea[2] > sea[0] && sea[0] < 80)) throw new Error(`colours are ${row(0.4).join(' ')} and ${row(0.9).join(' ')}`)
     return `${sky} and ${sea}`
   })
   await step('pauses while covered', async () => {
