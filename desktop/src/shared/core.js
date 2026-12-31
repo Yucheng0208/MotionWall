@@ -200,3 +200,22 @@ export function addressTitle(address) {
   if (url.protocol !== 'file:') return url.hostname
   return decodeURIComponent(url.pathname.split('/').pop()).replace(/\.html?$/i, '')
 }
+
+// MARK: Updates
+
+export const releasePage = 'https://github.com/Yucheng0208/MotionWall/releases/latest'
+
+/** Where to download a file of a GitHub release and its SHA-256, or null unless it is ours and can be checked. */
+export function releaseFile(release, name, from = 'https://github.com/Yucheng0208/MotionWall/releases/download/') {
+  const asset = release.assets?.find(a => a.name === name)
+  const sha256 = /^sha256:([0-9a-f]{64})$/.exec(asset?.digest)?.[1]
+  return sha256 && asset.browser_download_url.startsWith(from) ? { url: asset.browser_download_url, sha256 } : null
+}
+
+/** Compares versions such as 0.10.0 and 0.9 number by number. Anything else is never newer. */
+export function isNewer(version, current) {
+  if (![version, current].every(v => /^\d+(\.\d+)*$/.test(v))) return false
+  const a = version.split('.').map(Number), b = current.split('.').map(Number)
+  for (let i = 0; i < Math.max(a.length, b.length); i++) if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0)
+  return false
+}

@@ -40,6 +40,8 @@
 
 ## Pemasangan
 
+Untuk mengemas kini kemudian, buka **Tetapan > Semak Kemas Kini** dalam MotionWall. Versi baharu hanya disemak apabila anda mengklik butang itu.
+
 ### Windows
 
 Muat turun **[MotionWall-Setup.exe](https://github.com/Yucheng0208/MotionWall/releases/latest/download/MotionWall-Setup.exe)** dan buka fail itu. Untuk menggunakannya tanpa pemasangan, gunakan [MotionWall-Windows.zip](https://github.com/Yucheng0208/MotionWall/releases/latest/download/MotionWall-Windows.zip).

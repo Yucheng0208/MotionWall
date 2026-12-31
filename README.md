@@ -40,6 +40,8 @@
 
 ## Install
 
+To update later, open **Settings > Check for Updates** in MotionWall. It only looks for a new version when you click the button.
+
 ### Windows
 
 Download **[MotionWall-Setup.exe](https://github.com/Yucheng0208/MotionWall/releases/latest/download/MotionWall-Setup.exe)** and open it. To run it without installing, use [MotionWall-Windows.zip](https://github.com/Yucheng0208/MotionWall/releases/latest/download/MotionWall-Windows.zip).

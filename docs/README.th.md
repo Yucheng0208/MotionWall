@@ -40,6 +40,8 @@
 
 ## การติดตั้ง
 
+หากต้องการอัปเดตในภายหลัง ให้เปิด **การตั้งค่า > ตรวจหาการอัปเดต** ใน MotionWall แอปจะตรวจหารุ่นใหม่เมื่อคุณคลิกปุ่มเท่านั้น
+
 ### Windows
 
 ดาวน์โหลด **[MotionWall-Setup.exe](https://github.com/Yucheng0208/MotionWall/releases/latest/download/MotionWall-Setup.exe)** แล้วเปิดไฟล์ หากต้องการใช้โดยไม่ติดตั้ง ให้ใช้ [MotionWall-Windows.zip](https://github.com/Yucheng0208/MotionWall/releases/latest/download/MotionWall-Windows.zip)

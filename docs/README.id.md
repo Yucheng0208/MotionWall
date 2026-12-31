@@ -40,6 +40,8 @@
 
 ## Instalasi
 
+Untuk memperbarui nanti, buka **Pengaturan > Periksa Pembaruan** di MotionWall. Versi baru hanya diperiksa saat Anda mengklik tombolnya.
+
 ### Windows
 
 Unduh **[MotionWall-Setup.exe](https://github.com/Yucheng0208/MotionWall/releases/latest/download/MotionWall-Setup.exe)** lalu buka. Untuk memakainya tanpa instalasi, gunakan [MotionWall-Windows.zip](https://github.com/Yucheng0208/MotionWall/releases/latest/download/MotionWall-Windows.zip).

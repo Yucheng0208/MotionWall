@@ -56,6 +56,21 @@ jobs:
           grep -q '^window .* visible true' "$log"
           pgrep -x MotionWall
           sleep 5; ps -o %cpu,rss,etime -p "$(pgrep -x MotionWall)"
+      # Pretend to be an old version, and update to the newest release.
+      - run: |
+          app=/Applications/MotionWall.app; plist=$app/Contents/Info.plist
+          version() { /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist"; }
+          curl -fsS https://api.github.com/repos/${{ github.repository }}/releases/latest -o /dev/null || { echo "::warning::GitHub limits this runner, so updating was not tested"; exit 0; }
+          pkill -x MotionWall; sleep 2
+          /usr/libexec/PlistBuddy -c 'Set CFBundleShortVersionString 0.0.1' "$plist"
+          codesign --force --sign - $app
+          open $app --args --update
+          for _ in {1..60}; do sleep 1; [[ "$(version)" != 0.0.1 ]] && break; done
+          sleep 8
+          echo "Now $(version)"
+          [[ "$(version)" != 0.0.1 ]] || { log show --last 2m --predicate 'process == "MotionWall" AND eventMessage CONTAINS "update"' | tail; exit 1; }
+          codesign --verify --strict $app
+          ps -o etime,command -p "$(pgrep -x MotionWall)"
 
   # Build for Windows and Linux, then install the package and use it from end to end.
   desktop:
@@ -108,6 +123,35 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ../dist/motionwall.deb xvfb openbox
           xvfb-run -s "-screen 0 1440x900x24" bash -c 'openbox & sleep 2; timeout 180 motionwall --smoke-test'
+      # Update the installed app from a pretended release, by pressing the real button.
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $folder = "$env:LOCALAPPDATA/Programs/MotionWall"
+          New-Item "$folder/old.txt" | Out-Null # Gone once the installer has replaced the app.
+          Remove-Item "$env:MOTIONWALL_DATA/smoke.log"
+          $env:MOTIONWALL_UPDATE_FEED = 'http://127.0.0.1:8099/latest.json'
+          Start-Process node scripts/update-feed.js
+          Start-Process "$folder/MotionWall.exe" '--smoke-test', '--update'
+          foreach ($i in 1..90) {
+            Start-Sleep 2
+            $isNew = !(Test-Path "$folder/old.txt") -and !(Get-Process MotionWall-Setup -ErrorAction Ignore) -and (Get-Process MotionWall -ErrorAction Ignore)
+            if ($isNew -or (Test-Path "$env:MOTIONWALL_DATA/smoke.log")) { break }
+          }
+          if (!$isNew) { Get-Content "$env:MOTIONWALL_DATA/smoke.log"; throw 'The update failed' }
+          Start-Sleep 5
+          Get-Process MotionWall | Format-Table Id, Path, StartTime
+      - if: runner.os == 'Linux'
+        run: |
+          echo 'polkit.addRule(() => polkit.Result.YES)' | sudo tee /etc/polkit-1/rules.d/00-test.rules
+          sudo rm /opt/MotionWall/LICENSE.electron.txt # Back once the package has been installed again.
+          node scripts/update-feed.js & sleep 2
+          export MOTIONWALL_UPDATE_FEED=http://127.0.0.1:8099/latest.json
+          xvfb-run -s "-screen 0 1440x900x24" bash -c '
+            openbox & sleep 2
+            timeout 180 motionwall --smoke-test --update
+            sleep 5
+            ls -l /opt/MotionWall/LICENSE.electron.txt && pgrep -af "^/opt/MotionWall/motionwall$"'
       - if: always()
         uses: actions/upload-artifact@v4
         with:

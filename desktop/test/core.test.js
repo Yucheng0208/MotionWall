@@ -111,6 +111,17 @@ test('HEIC schedules', () => {
   assert.ok(Math.abs(sunPosition(new Date('2026-06-21T03:56:00Z'), 25.03, 121.56).altitude - 88.4) < 1)
 })
 
+test('updates', () => {
+  for (const [a, b, expected] of [['0.3.0', '0.2.1', true], ['0.10', '0.9.9', true], ['1.0', '1', false], ['0.2.1', '0.2.1', false], ['0.2', '0.2.1', false], ['1.0-beta', '0.2', false]]) {
+    assert.equal(core.isNewer(a, b), expected, `${a} ${b}`)
+  }
+  const url = 'https://github.com/Yucheng0208/MotionWall/releases/download/v1/a.deb', sha = 'a'.repeat(64)
+  const file = (...asset) => core.releaseFile({ assets: [Object.fromEntries(['name', 'browser_download_url', 'digest'].map((k, i) => [k, asset[i]]))] }, 'a.deb')
+  assert.deepEqual(file('a.deb', url, 'sha256:' + sha), { url, sha256: sha })
+  for (const bad of [['b.deb', url, 'sha256:' + sha], ['a.deb', url, null], ['a.deb', 'https://example.com/a.deb', 'sha256:' + sha]]) assert.equal(file(...bad), null)
+  assert.equal(core.releaseFile({}, 'a.deb'), null)
+})
+
 test('all platforms have the same version', () => {
   const read = file => readFileSync(new URL(file, import.meta.url), 'utf8')
   assert.equal(JSON.parse(read('../package.json')).version, /CFBundleShortVersionString<\/key><string>([^<]+)/.exec(read('../../Scripts/build-app.sh'))[1])

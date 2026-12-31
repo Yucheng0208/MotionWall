@@ -40,6 +40,8 @@
 
 ## Cài đặt
 
+Để cập nhật sau này, mở **Cài đặt > Kiểm tra bản cập nhật** trong MotionWall. Ứng dụng chỉ kiểm tra phiên bản mới khi bạn nhấp nút.
+
 ### Windows
 
 Tải **[MotionWall-Setup.exe](https://github.com/Yucheng0208/MotionWall/releases/latest/download/MotionWall-Setup.exe)** rồi mở tệp. Để dùng mà không cần cài đặt, hãy tải [MotionWall-Windows.zip](https://github.com/Yucheng0208/MotionWall/releases/latest/download/MotionWall-Windows.zip).

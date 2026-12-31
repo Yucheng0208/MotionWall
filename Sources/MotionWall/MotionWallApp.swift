@@ -91,6 +91,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 MainWindow.show()
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { LaunchLog.write() }
+            // Updates without a click; used to test updating.
+            if CommandLine.arguments.contains("--update") {
+                Task {
+                    await AppModel.shared.updater.check()
+                    AppModel.shared.updater.install()
+                }
+            }
         }
     }
     /// Opening the app again (Finder, Dock, Spotlight) while it runs in the background.

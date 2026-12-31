@@ -249,6 +249,22 @@ function LockPage() {
 
 // MARK: Settings
 
+/** Checks for a new version, downloads it, and then offers to restart into it. */
+function UpdateRow() {
+  const { phase, version, progress } = store.update
+  const isBusy = ['checking', 'downloading', 'installing'].includes(phase)
+  const status = {
+    checking: t('checkingUpdates'), current: t('upToDate'), downloading: t('downloadingUpdate'), installing: t('installingUpdate'),
+    ready: t('newVersion') + version, manual: t('newVersion') + version, failed: t('updateFailed'),
+  }[phase]
+  return html`<div class="update"><span role="status">${status}</span>
+    ${isBusy && html`<progress value=${phase === 'downloading' ? progress : undefined} />`}
+    ${phase === 'failed' && html`<button onClick=${() => call('openDownloads')}>${t('openDownloadPage')}</button>`}
+    ${phase === 'ready' ? html`<button class="primary large" onClick=${() => call('installUpdate')}>${t('restartToUpdate')}</button>`
+      : phase === 'manual' ? html`<button class="primary large" onClick=${() => call('openDownloads')}>${t('openDownloadPage')}</button>`
+      : html`<button class="primary large" disabled=${isBusy} onClick=${() => call('checkUpdate')}>${t('checkUpdates')}</button>`}</div>`
+}
+
 function SettingsPage() {
   const { state: { power, appearance, latitude, longitude, language: chosen }, login } = store
   const setPower = values => edit(s => Object.assign(s.power, values))
@@ -257,7 +273,7 @@ function SettingsPage() {
     onChange=${e => edit(s => { s[key] = e.target.value === '' || !Number.isFinite(e.target.valueAsNumber) ? null : limit(e.target.valueAsNumber, -most, most) })} /></label>`
   return html`<div class="scroll narrow">
     <div class="panel about"><img src="/logo.png" width="60" alt="" /><div><h2>MotionWall</h2><p class="dim">${t('tagline')}</p><small class="dim">${t('version')} ${store.version}</small></div>
-      <button onClick=${() => call('openSource')}>${t('sourceCode')}</button></div>
+      <button onClick=${() => call('openSource')}>${t('sourceCode')}</button><${UpdateRow} /></div>
     <h3><${Icon} name="settings" />${t('general')}</h3><div class="panel">
       <${Select} label=${t('language')} value=${chosen} options=${[['system', t('followSystem')], ...languages]} onChange=${v => edit(s => { s.language = v })} />
       <${Select} label=${t('appearance')} value=${appearance} onChange=${v => edit(s => { s.appearance = v })}

@@ -14,7 +14,7 @@ async function until(what, check, seconds = 20) {
   throw new Error('Timed out: ' + what)
 }
 
-export async function run({ platform, desktop, getWindow, call }) {
+export async function run({ platform, desktop, getWindow, call, updater }) {
   if (!process.env.MOTIONWALL_DATA) {
     console.error('Set MOTIONWALL_DATA to an empty folder first.')
     return app.exit(2)
@@ -40,6 +40,21 @@ export async function run({ platform, desktop, getWindow, call }) {
   }
   const media = `document.querySelector('video')`
   const entry = () => desktop.entries.values().next().value
+
+  if (process.argv.includes('--update')) {
+    // Presses the real button twice. On success this app quits and the new one opens.
+    const press = () => page(`s.change({ pane: 'settings' }); await new Promise(r => setTimeout(r, 300)); document.querySelector('.update button.primary').click()`)
+    await step('update', async () => {
+      await until('main window', () => getWindow()?.isVisible() && page('return Boolean(document.querySelector("nav .tab"))'))
+      await press()
+      await until('download', () => ['ready', 'manual', 'failed', 'current'].includes(updater.status.phase), 90)
+      if (updater.status.phase !== 'ready') throw new Error(updater.status.phase)
+      await picture('update')
+      await press()
+      await until('installation', () => updater.status.phase === 'failed', 90).then(() => { throw new Error('failed') })
+    })
+    return app.exit(1)
+  }
 
   await step('window', () => until('main window', () => getWindow()?.isVisible() && page('return document.querySelectorAll("nav .tab").length === 5')))
   await step('built-in wallpaper', async () => {

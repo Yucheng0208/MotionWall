@@ -8,6 +8,7 @@ import { resolveLanguage, text } from '../shared/i18n.js'
 import { Desktop, displayID, preload } from './desktop.js'
 import { discard, folders, importFile, logo, saveVideo, serve } from './files.js'
 import { snapshot } from './pages.js'
+import { releasePage, Updater } from './updates.js'
 
 const isWindows = process.platform === 'win32'
 const smokeTest = process.argv.includes('--smoke-test')
@@ -39,7 +40,7 @@ if (needsX11) {
 
 const stateFile = () => path.join(folders.support, 'state.json')
 let platform, state = defaultState(), paused = false, conditions = {}, locked = false, problem = null
-let desktop, window, tray, saveTimer
+let desktop, window, tray, saveTimer, updater
 
 const language = () => resolveLanguage(state.language, app.getPreferredSystemLanguages())
 const t = key => text(key, language(), isWindows ? 'Windows' : 'Linux')
@@ -52,6 +53,7 @@ async function start() {
   Menu.setApplicationMenu(null)
   if (isWindows) app.setAppUserModelId('app.motionwall.MotionWall')
 
+  updater = new Updater(update => publish({ update }), smokeTest ? process.env.MOTIONWALL_UPDATE_FEED : undefined)
   desktop = new Desktop(platform, () => ({ state, conditions, paused }))
   await refreshConditions()
   desktop.update()
@@ -71,7 +73,7 @@ async function start() {
 
   // Started at login: apply the wallpapers without opening a window.
   if (!process.argv.includes('--hidden')) showWindow()
-  if (smokeTest) (await import('./smoke.js')).run({ platform, desktop, getWindow: () => window, setState, call })
+  if (smokeTest) (await import('./smoke.js')).run({ platform, desktop, getWindow: () => window, setState, call, updater })
 }
 
 app.on('second-instance', (_, argv) => { if (!argv.includes('--hidden')) showWindow() })
@@ -219,6 +221,7 @@ const requests = {
   start: async () => ({
     state, problem, paused, displays: displays(), systemIsDark: nativeTheme.shouldUseDarkColors, visible: isShown(), version: app.getVersion(),
     os: isWindows ? 'Windows' : 'Linux', languages: app.getPreferredSystemLanguages(),
+    update: updater.status,
     login: await platform.loginItem.get(), lockInUse: await platform.lockScreen.inUse(),
   }),
   setState: next => {
@@ -252,6 +255,9 @@ const requests = {
     await platform.loginItem.set(on)
     return platform.loginItem.get()
   },
+  checkUpdate: () => updater.check(),
+  installUpdate: () => updater.install(),
+  openDownloads: () => shell.openExternal(releasePage),
   openSource: () => shell.openExternal('https://github.com/Yucheng0208/MotionWall'),
 }
 const call = (name, ...args) => requests[name](...args)

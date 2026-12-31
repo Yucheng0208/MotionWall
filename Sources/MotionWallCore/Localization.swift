@@ -63,6 +63,7 @@ public enum L10n: String, CaseIterable, Sendable {
     case templateTitle, templateHint, templateSplit, templateTrio, templateGrid, templateWall, templateCinema, templateSpotlight, fillSlot
     case all, kindVideo, kindGIF, kindHEIC, kindPhoto, kindWeb, heroTitle, heroHint
     case chooseFile, fileCardHint, webCardHint, collageCardHint, starters, startersHint, aurora, ocean
+    case checkUpdates, checkingUpdates, upToDate, downloadingUpdate, installingUpdate, newVersion, restartToUpdate, updateFailed, openDownloadPage
     case night, pastel, galaxy, rain, snow, fireflies, sakura, neon, making, nowPlaying, pausedState, noWallpaper, search, noResults
     case details, close, displaysHint, allDisplays, lockOffHint, lockStillHint, lockVideoHint, emptyCollage
     case tagline, version, sourceCode
@@ -229,6 +230,15 @@ public enum L10n: String, CaseIterable, Sendable {
         .loginHint: ("登入後會在背景自動套用桌布，不會開啟視窗。", "Wallpapers are applied in the background when you log in. No window opens."),
         .loginApproval: ("macOS 需要你先允許 MotionWall 在登入時開啟。", "macOS needs you to allow MotionWall to open at login."),
         .openLoginItems: ("開啟登入項目設定", "Open Login Items Settings"),
+        .checkUpdates: ("檢查更新", "Check for Updates"),
+        .checkingUpdates: ("正在檢查…", "Checking…"),
+        .upToDate: ("已經是最新版本。", "MotionWall is up to date."),
+        .downloadingUpdate: ("正在下載新版本…", "Downloading the new version…"),
+        .installingUpdate: ("正在安裝…", "Installing…"),
+        .newVersion: ("新版本：", "New version: "),
+        .restartToUpdate: ("重新啟動並更新", "Restart and Update"),
+        .updateFailed: ("無法完成更新。請稍後再試，或到下載頁面自行安裝。", "The update could not be completed. Try again later, or install it from the download page."),
+        .openDownloadPage: ("打開下載頁面", "Open Download Page"),
         .pauseAll: ("暫停播放", "Pause"),
         .resumeAll: ("繼續播放", "Resume"),
         .unsupportedFile: ("macOS 無法播放或讀取這個檔案：", "macOS cannot play or read this file: "),

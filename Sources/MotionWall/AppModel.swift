@@ -53,6 +53,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var lockApplied = false
     @Published private(set) var screens = NSScreen.screens
 
+    let updater = Updater()
     private let desktop = DesktopController()
     private let monitor = ConditionMonitor()
     private let lock = LockScreenController()

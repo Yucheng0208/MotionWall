@@ -614,11 +614,12 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("MotionWall").font(.system(size: 20, weight: .bold, design: .rounded))
                         Text(model.t(.tagline)).foregroundStyle(.secondary)
-                        Text("\(model.t(.version)) \(version)").font(.caption).foregroundStyle(.secondary)
+                        Text("\(model.t(.version)) \(model.updater.version)").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
                     Link(model.t(.sourceCode), destination: URL(string: "https://github.com/Yucheng0208/MotionWall")!)
                 }
+                UpdateRow(updater: model.updater)
             }
             Section {
                 Picker(model.t(.language), selection: $model.state.language) {
@@ -661,8 +662,6 @@ struct SettingsView: View {
         .formStyle(.grouped)
     }
 
-    private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–" }
-
     private func header(_ title: L10n, _ symbol: String, _ color: Color) -> some View {
         HStack(spacing: 8) {
             SymbolTile(symbol: symbol, color: color, size: 22)
@@ -676,5 +675,39 @@ struct SettingsView: View {
         TextField(model.t(key), value: Binding(get: { value.wrappedValue }, set: { new in
             value.wrappedValue = new.map { min(max($0, -limit), limit) }
         }), format: .number)
+    }
+}
+
+/// Checks for a new version, downloads it, and then offers to restart into it.
+private struct UpdateRow: View {
+    @EnvironmentObject private var model: AppModel
+    @ObservedObject var updater: Updater
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if isBusy { ProgressView().controlSize(.small) }
+            Text(status)
+            Spacer()
+            if updater.phase == .failed { Link(model.t(.openDownloadPage), destination: Release.page) }
+            if case .ready = updater.phase {
+                Button(model.t(.restartToUpdate)) { updater.install() }.buttonStyle(.borderedProminent)
+            } else {
+                Button(model.t(.checkUpdates)) { Task { await updater.check() } }.disabled(isBusy)
+            }
+        }
+        .controlSize(.large)
+    }
+
+    private var isBusy: Bool { updater.phase == .checking || updater.phase == .downloading }
+
+    private var status: String {
+        switch updater.phase {
+        case .idle: return ""
+        case .checking: return model.t(.checkingUpdates)
+        case .current: return model.t(.upToDate)
+        case .downloading: return model.t(.downloadingUpdate)
+        case .ready(let version): return model.t(.newVersion) + version
+        case .failed: return model.t(.updateFailed)
+        }
     }
 }

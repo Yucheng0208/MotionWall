@@ -40,6 +40,8 @@
 
 ## 安装
 
+以后要更新，在 MotionWall 打开“**设置 > 检查更新**”即可。只有点击按钮时才会检查新版本。
+
 ### Windows
 
 下载 **[MotionWall-Setup.exe](https://github.com/Yucheng0208/MotionWall/releases/latest/download/MotionWall-Setup.exe)** 并打开。不想安装的话，可以改用 [MotionWall-Windows.zip](https://github.com/Yucheng0208/MotionWall/releases/latest/download/MotionWall-Windows.zip)。

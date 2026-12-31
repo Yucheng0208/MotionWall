@@ -158,6 +158,24 @@ final class CoreTests: XCTestCase {
         }
     }
 
+    func testUpdates() throws {
+        for (new, old, expected) in [("0.3.0", "0.2.1", true), ("0.10", "0.9.9", true), ("1.0", "1", false), ("0.2.1", "0.2.1", false),
+                                     ("0.2", "0.2.1", false), ("1.0-beta", "0.2", false), ("0.3", "–", false)] {
+            XCTAssertEqual(Release.isNewer(new, than: old), expected, "\(new) \(old)")
+        }
+        let sha = String(repeating: "a", count: 64)
+        let json = """
+        {"tag_name": "v0.3.0", "assets": [
+          {"name": "ok", "browser_download_url": "https://github.com/Yucheng0208/MotionWall/releases/download/v0.3.0/ok", "digest": "sha256:\(sha)"},
+          {"name": "unchecked", "browser_download_url": "https://github.com/Yucheng0208/MotionWall/releases/download/v0.3.0/a", "digest": null},
+          {"name": "elsewhere", "browser_download_url": "https://example.com/a", "digest": "sha256:\(sha)"}]}
+        """
+        let release = try JSONDecoder().decode(Release.self, from: Data(json.utf8))
+        XCTAssertEqual(release.version, "0.3.0")
+        XCTAssertEqual(release.file("ok")?.sha256, sha)
+        for name in ["unchecked", "elsewhere", "missing"] { XCTAssertNil(release.file(name), name) }
+    }
+
     func testEveryStringIsTranslated() {
         for key in L10n.allCases {
             XCTAssertNotNil(L10n.table[key], key.rawValue)

@@ -1561,6 +1561,105 @@
   "vi": "Mở cài đặt Mục đăng nhập",
   "th": "เปิดการตั้งค่ารายการเข้าสู่ระบบ"
  },
+ "checkUpdates": {
+  "zh-Hant": "檢查更新",
+  "en": "Check for Updates",
+  "zh-Hans": "检查更新",
+  "ja": "アップデートを確認",
+  "ko": "업데이트 확인",
+  "ms": "Semak Kemas Kini",
+  "id": "Periksa Pembaruan",
+  "vi": "Kiểm tra bản cập nhật",
+  "th": "ตรวจหาการอัปเดต"
+ },
+ "checkingUpdates": {
+  "zh-Hant": "正在檢查…",
+  "en": "Checking…",
+  "zh-Hans": "正在检查…",
+  "ja": "確認中…",
+  "ko": "확인 중…",
+  "ms": "Menyemak…",
+  "id": "Memeriksa…",
+  "vi": "Đang kiểm tra…",
+  "th": "กำลังตรวจหา…"
+ },
+ "upToDate": {
+  "zh-Hant": "已經是最新版本。",
+  "en": "MotionWall is up to date.",
+  "zh-Hans": "已经是最新版本。",
+  "ja": "最新バージョンです。",
+  "ko": "최신 버전입니다.",
+  "ms": "MotionWall ialah versi terkini.",
+  "id": "MotionWall sudah versi terbaru.",
+  "vi": "MotionWall đang là phiên bản mới nhất.",
+  "th": "MotionWall เป็นรุ่นล่าสุดแล้ว"
+ },
+ "downloadingUpdate": {
+  "zh-Hant": "正在下載新版本…",
+  "en": "Downloading the new version…",
+  "zh-Hans": "正在下载新版本…",
+  "ja": "新しいバージョンをダウンロード中…",
+  "ko": "새 버전 다운로드 중…",
+  "ms": "Memuat turun versi baharu…",
+  "id": "Mengunduh versi baru…",
+  "vi": "Đang tải phiên bản mới…",
+  "th": "กำลังดาวน์โหลดรุ่นใหม่…"
+ },
+ "installingUpdate": {
+  "zh-Hant": "正在安裝…",
+  "en": "Installing…",
+  "zh-Hans": "正在安装…",
+  "ja": "インストール中…",
+  "ko": "설치 중…",
+  "ms": "Memasang…",
+  "id": "Memasang…",
+  "vi": "Đang cài đặt…",
+  "th": "กำลังติดตั้ง…"
+ },
+ "newVersion": {
+  "zh-Hant": "新版本：",
+  "en": "New version: ",
+  "zh-Hans": "新版本：",
+  "ja": "新しいバージョン：",
+  "ko": "새 버전: ",
+  "ms": "Versi baharu: ",
+  "id": "Versi baru: ",
+  "vi": "Phiên bản mới: ",
+  "th": "รุ่นใหม่: "
+ },
+ "restartToUpdate": {
+  "zh-Hant": "重新啟動並更新",
+  "en": "Restart and Update",
+  "zh-Hans": "重新启动并更新",
+  "ja": "再起動してアップデート",
+  "ko": "재시작하여 업데이트",
+  "ms": "Mulakan Semula dan Kemas Kini",
+  "id": "Mulai Ulang dan Perbarui",
+  "vi": "Khởi động lại và cập nhật",
+  "th": "เริ่มใหม่และอัปเดต"
+ },
+ "updateFailed": {
+  "zh-Hant": "無法完成更新。請稍後再試，或到下載頁面自行安裝。",
+  "en": "The update could not be completed. Try again later, or install it from the download page.",
+  "zh-Hans": "无法完成更新。请稍后再试，或前往下载页面自行安装。",
+  "ja": "アップデートを完了できませんでした。後でもう一度試すか、ダウンロードページからインストールしてください。",
+  "ko": "업데이트를 완료하지 못했습니다. 나중에 다시 시도하거나 다운로드 페이지에서 설치하세요.",
+  "ms": "Kemas kini tidak dapat diselesaikan. Cuba lagi kemudian, atau pasang daripada halaman muat turun.",
+  "id": "Pembaruan tidak dapat diselesaikan. Coba lagi nanti, atau pasang dari halaman unduhan.",
+  "vi": "Không thể hoàn tất cập nhật. Hãy thử lại sau hoặc cài đặt từ trang tải xuống.",
+  "th": "อัปเดตไม่สำเร็จ ลองอีกครั้งภายหลัง หรือติดตั้งจากหน้าดาวน์โหลด"
+ },
+ "openDownloadPage": {
+  "zh-Hant": "打開下載頁面",
+  "en": "Open Download Page",
+  "zh-Hans": "打开下载页面",
+  "ja": "ダウンロードページを開く",
+  "ko": "다운로드 페이지 열기",
+  "ms": "Buka Halaman Muat Turun",
+  "id": "Buka Halaman Unduhan",
+  "vi": "Mở trang tải xuống",
+  "th": "เปิดหน้าดาวน์โหลด"
+ },
  "pauseAll": {
   "zh-Hant": "暫停播放",
   "en": "Pause",

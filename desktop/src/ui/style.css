@@ -148,6 +148,8 @@ aside .wide { border-radius: 10px }
 .mode { display: grid; justify-content: start; justify-items: start; gap: 4px; padding: 15px } .mode small { color: var(--dim) } .mode.on .icon { color: var(--violet) }
 .good { display: flex; align-items: center; gap: 7px; color: #22a35a }
 .about { grid-template-columns: auto 1fr auto; align-items: center }
+.update { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding-top: 13px; border-top: 1px solid var(--line) }
+.update span { flex: 1 } .update progress { width: 140px } .update button { flex: none }
 
 .shade { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: #0007; -webkit-app-region: no-drag }
 .dialog { width: 460px; max-width: calc(100vw - 40px); padding: 22px; border-radius: 18px; background: var(--surface); box-shadow: 0 20px 60px #0007 }
