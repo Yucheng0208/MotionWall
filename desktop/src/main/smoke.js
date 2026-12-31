@@ -51,12 +51,19 @@ export async function run({ platform, desktop, getWindow, call }) {
   await step('desktop window placed', () => until('placed', () => entry()?.ready && platform.isPlaced(entry().window)))
   getWindow().hide()
   await step('desktop playing', async () => {
-    const time = () => entry().window.webContents.executeJavaScript(`${media}?.currentTime ?? 0`)
-    const first = await until('playback', time)
-    await wait(1500)
-    const second = await time()
-    if (second === first) throw new Error(`stuck at ${first}`)
-    return `${first.toFixed(2)} s, then ${second.toFixed(2)} s`
+    const read = code => entry().window.webContents.executeJavaScript(code)
+    const time = () => read(`${media}?.currentTime ?? 0`)
+    let last = await until('playback', time), played = 0
+    const log = []
+    for (let i = 0; i < 8; i++) {
+      await wait(500)
+      const now = await time()
+      played += (now - last + 12) % 12 // Built-in wallpapers last 12 seconds.
+      log.push((last = now).toFixed(2))
+    }
+    const quality = await read(`(() => { const v = ${media}, q = v.getVideoPlaybackQuality(); return [q.totalVideoFrames, q.droppedVideoFrames, v.readyState, v.paused, document.visibilityState].join() })()`)
+    if (played < 2) throw new Error(`only ${played.toFixed(2)} s in 4 s: ${log.join(' ')} (${quality})`)
+    return `${played.toFixed(2)} s in 4 s (${quality})`
   })
   await step('visible on screen', async () => {
     // The built-in ocean is orange-pink just above the middle and dark violet at the bottom.
